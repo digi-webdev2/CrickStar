@@ -13,28 +13,32 @@ import LeaderBoard from './src/Components/Pages/LeaderBoard';
 import DownloadAssetsScreen from './src/Components/Pages/DownloadAssetsScreen';
 import LiveMatches from './src/Components/Pages/LiveMatches';
 import { LiveMatchProvider } from './src/Utility/LiveMatchContext';
+import { OnlineStatusProvider } from './src/Utility/OnlineStatusContext';
+import Test from './src/Components/Pages/Test';
 
 
 const Stack = createNativeStackNavigator(); 
 
 const App = () => { 
   return (
-    <LiveMatchProvider>
-    <NavigationContainer>
-      <Stack.Navigator initialRouteName='LandingPage' screenOptions={{headerShown:false}}>
-       <Stack.Screen name='LandingPage' component={LandingPage}/>
-       <Stack.Screen name='Login' component={Login}/>
-       <Stack.Screen name='Home' component={Home}/>
-       <Stack.Screen name='QuizCategory' component={QuizCategory}/>
-       <Stack.Screen name='CreateQuestion' component={CreateQuestion}/>
-       <Stack.Screen name='GamePage' component={GamePage}/>
-       <Stack.Screen name='Profile' component={Profile}/>
-       <Stack.Screen name='LeaderBoard' component={LeaderBoard}/>
-       <Stack.Screen name='DownloadAssets' component={DownloadAssetsScreen}/>
-       <Stack.Screen name='LiveMatch' component={LiveMatches}/>
-      </Stack.Navigator> 
-    </NavigationContainer>
-    </LiveMatchProvider>
+    <OnlineStatusProvider>
+      <LiveMatchProvider>
+        <NavigationContainer>
+          <Stack.Navigator initialRouteName='LandingPage' screenOptions={{headerShown:false}}>
+          <Stack.Screen name='LandingPage' component={LandingPage}/>
+          <Stack.Screen name='Login' component={Login}/>
+          <Stack.Screen name='Home' component={Home}/>
+          <Stack.Screen name='QuizCategory' component={QuizCategory}/>
+          <Stack.Screen name='CreateQuestion' component={CreateQuestion}/>
+          <Stack.Screen name='GamePage' component={GamePage}/>
+          <Stack.Screen name='Profile' component={Profile}/>
+          <Stack.Screen name='LeaderBoard' component={LeaderBoard}/>
+          <Stack.Screen name='DownloadAssets' component={DownloadAssetsScreen}/>
+          <Stack.Screen name='LiveMatch' component={LiveMatches}/>
+          </Stack.Navigator> 
+        </NavigationContainer>
+      </LiveMatchProvider>
+    </OnlineStatusProvider>
   )
 }
 

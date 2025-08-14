@@ -61,9 +61,9 @@ const LeaderBoard = () => {
   const fetchTabData = async () => {
     try {
       setLoadingTabs(true);
-      const response = await axios.get('http://192.168.1.7:7700/api/getTabs');
+      const response = await axios.get('http://192.168.1.12:7700/api/getTabs');
       const visibleTabs = response.data.data.filter(tab => tab.isVisible);
-      setTabData(visibleTabs);
+      setTabData(visibleTabs.reverse());
 
       if (visibleTabs.length > 0) {
         setActiveTopTab(visibleTabs[0].topTab);
@@ -93,35 +93,35 @@ const LeaderBoard = () => {
         if (activeTopTab === 'Batsman') {
           if (activeMiddleTab === 'Sixes') {
             const res = await axios.get(
-              `http://192.168.1.7:7700/api/sixesByCategory/${activeBottomTab}`,
+              `http://192.168.1.12:7700/api/sixesByCategory/${activeBottomTab}`,
             );
             setSixesByCategoryData(res.data.data);
             console.log('sixesByCategoryData', res.data.data);
           } else if (activeMiddleTab === 'Fours') {
             const res = await axios.get(
-              `http://192.168.1.7:7700/api/foursByCategory/${activeBottomTab}`,
+              `http://192.168.1.12:7700/api/foursByCategory/${activeBottomTab}`,
             );
             setFoursByCategoryData(res.data.data);
           } else if (activeMiddleTab === 'Rank') {
             const res = await axios.get(
-              `http://192.168.1.7:7700/api/getPlayerRankingByCategory/${activeBottomTab}`,
+              `http://192.168.1.12:7700/api/getPlayerRankingByCategory/${activeBottomTab}`,
             );
             setCategoryData(res.data.data);
           }
         } else if (activeTopTab === 'Bowler') {
           if (activeMiddleTab === 'Wickets') {
             const res = await axios.get(
-              `http://192.168.1.7:7700/api/bowlersWicketByCategory/${activeBottomTab}`,
+              `http://192.168.1.12:7700/api/bowlersWicketByCategory/${activeBottomTab}`,
             );
             setBowlersWicketByCategoryData(res.data.data);
           }else if (activeMiddleTab === 'Average') {
             const res = await axios.get(
-              `http://192.168.1.7:7700/api/bowlerAvgByCategory/${activeBottomTab}`,
+              `http://192.168.1.12:7700/api/bowlerAvgByCategory/${activeBottomTab}`,
             )
             setBowlersAverageByCategory(res.data.data);
           }else if (activeMiddleTab === 'Economy') {
             const res = await axios.get(
-              `http://192.168.1.7:7700/api/bowlerEconomyByCategory/${activeBottomTab}`,
+              `http://192.168.1.12:7700/api/bowlerEconomyByCategory/${activeBottomTab}`,
             );
 
             setBowlersEconomyByCategory(res.data.data);
@@ -132,35 +132,35 @@ const LeaderBoard = () => {
         if (activeTopTab === 'Batsman') {
           if (activeMiddleTab === 'Rank') {
             const res = await axios.get(
-              'http://192.168.1.7:7700/api/playerRankingByScore',
+              'http://192.168.1.12:7700/api/playerRankingByScore',
             );
             setWorldRankData(res.data.data);
           } else if (activeMiddleTab === 'Sixes') {
             const res = await axios.get(
-              'http://192.168.1.7:7700/api/mostSixHitByPlayer',
+              'http://192.168.1.12:7700/api/mostSixHitByPlayer',
             );
             setMostSixesData(res.data.data);
           } else if (activeMiddleTab === 'Fours') {
             const res = await axios.get(
-              'http://192.168.1.7:7700/api/mostFoursByPlayer',
+              'http://192.168.1.12:7700/api/mostFoursByPlayer',
             );
             setMostFoursData(res.data.data);
           }
         } else if (activeTopTab === 'Bowler') {
           if (activeMiddleTab === 'Wickets') {
             const res = await axios.get(
-              'http://192.168.1.7:7700/api/mostWicketByUser',
+              'http://192.168.1.12:7700/api/mostWicketByUser',
             );
             setMostWicketsData(res.data.data);
           }else if (activeMiddleTab === 'Average') {
              const res = await axios.get(
-              `http://192.168.1.7:7700/api/bowlersAvg`,
+              `http://192.168.1.12:7700/api/bowlersAvg`,
             );
             setBowlersAverage(res.data.data);
           }else if (activeMiddleTab === 'Economy') {
            
             const res = await axios.get(
-              'http://192.168.1.7:7700/api/bowlerEconomy',
+              'http://192.168.1.12:7700/api/bowlerEconomy',
             );
             setBowlersEconomy(res.data.data);
         }
@@ -213,7 +213,7 @@ const LeaderBoard = () => {
     try {
       setLoadingUserDetails(true);
       const response = await axios.get(
-        `http://192.168.1.7:7700/api/getProfileUser/${userId}`,
+        `http://192.168.1.12:7700/api/getProfileUser/${userId}`,
       );
       setUserDetails(response.data);
     } catch (error) {

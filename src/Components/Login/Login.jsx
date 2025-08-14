@@ -65,7 +65,7 @@ const Login = ({navigation}) => {
       console.log('Login attempt for user:', userId);
 
       const response = await axios.post(
-        `http://192.168.1.7:7700/api/loginUser`,
+        `http://192.168.1.12:7700/api/loginUser`,
         {
           UName: userId,
           PASSWORD: Password,
@@ -231,9 +231,9 @@ const Login = ({navigation}) => {
                 />
 
                 <View style={styles.loginContainer}>
-                  <Text allowFontScaling={false} style={styles.loginTitle}>
+                  {/* <Text allowFontScaling={false} style={styles.loginTitle}>
                     Login
-                  </Text>
+                  </Text> */}
 
                   <TextInput
                     allowFontScaling={false}
@@ -402,6 +402,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: responsiveSize(15),
   },
   loginContainer: {
+    marginTop: responsiveSize(10),
     padding: responsiveSize(10),
   },
   loginTitle: {
@@ -424,16 +425,18 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   loginButton: {
-    backgroundColor: 'white',
     borderRadius: responsiveSize(25),
     padding: responsiveSize(14),
     alignItems: 'center',
     marginTop: responsiveSize(15),
-    elevation: 3,
-    shadowColor: '#fff',
-    shadowOffset: {width: 0, height: 2},
-    shadowOpacity: 0.3,
+    backgroundColor: '#C0C0C0',
+    borderWidth: 4,
+    borderColor: '#aaa',
+    shadowColor: '#000',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 0.5,
     shadowRadius: 3,
+    elevation: 4,
   },
   loginButtonText: {
     color: 'purple',

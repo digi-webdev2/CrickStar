@@ -68,12 +68,12 @@ const LandingPage = ({navigation}) => {
             </LinearGradient>
           </View>
 
-          <Text style={styles.footerText}
+          <Text style={styles.footerText1}
           allowFontScaling={false} 
           >
-            Your favorite games are waiting for you on this platform. Play with
-            love. Win by playing.
+            Where cricket rules test your brain, 
           </Text>
+          <Text style={styles.footerText2}>not your batting.</Text>
         </View>
       </View>
     </ImageBackground>
@@ -141,12 +141,21 @@ const styles = StyleSheet.create({
     fontSize: responsiveSize(20),
     includeFontPadding: false, // For better Android text rendering
   },
-  footerText: {
+  footerText1: {
     color: 'gray',
     width: responsiveSize(240),
     textAlign: 'center',
     lineHeight: responsiveSize(20),
     marginTop: responsiveSize(30),
+    marginBottom: responsiveSize(10),
+    fontSize: responsiveSize(14),
+  },
+  footerText2: {
+    color: 'gray',
+    width: responsiveSize(240),
+    textAlign: 'center',
+    marginTop: responsiveSize(-15),
+    lineHeight: responsiveSize(20),
     marginBottom: responsiveSize(10),
     fontSize: responsiveSize(14),
   },

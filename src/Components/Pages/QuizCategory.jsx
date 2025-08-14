@@ -17,7 +17,7 @@ import {
   PermissionsAndroid,
   Platform,
 } from 'react-native';
-import React, {useEffect, useState, useMemo, useRef} from 'react';
+import React, {useEffect, useState, useRef} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import axios from 'axios';
@@ -25,12 +25,18 @@ import BottomNavigator from '../Navigator/BottomNavigator';
 import {useNavigation} from '@react-navigation/native';
 import uuid from 'react-native-uuid';
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
-import BackButton from './BackButton';
 import RNFS from 'react-native-fs';
 import MatchAnimationModal from '../MatchAnimationModal/MatchAnimationModal';
-import {Picker} from '@react-native-picker/picker';
+import PlayerDetailModal from '../PlayerDetailModel/PlayerDetailModal';
+import LinearGradient from 'react-native-linear-gradient';
+import Categories from '../Categories';
 
 const {width, height} = Dimensions.get('window');
+const responsiveSize = (size, factor = 0.7) => {
+  const scaleFactor =
+    Math.min(width, height) / (Platform.OS === 'ios' ? 375 : 360);
+  return size + (scaleFactor * size - size) * factor;
+};
 
 const QuizCategory = () => {
   const [docName, setDocName] = useState('');
@@ -38,14 +44,12 @@ const QuizCategory = () => {
   const [hq, setHq] = useState('');
   const [style, setStyle] = useState('');
   const [quizCategories, setQuizCategories] = useState([]);
-  const [modalVisible, setModalVisible] = useState(false);
   const [usersModalVisible, setUsersModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState('Recent');
   const [searchQuery, setSearchQuery] = useState('');
   const [allUsers, setAllUsers] = useState([]);
   const [filteredUsers, setFilteredUsers] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(null);
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [actualName, setActualName] = useState('');
   const [questionAvailable, setQuestionAvailable] = useState(false);
@@ -53,30 +57,35 @@ const QuizCategory = () => {
   const [uploading, setUploading] = useState(false);
   const [profileUrls, setProfileUrls] = useState({});
   const [recentUsersProfile, setRecentUsersProfile] = useState({});
-  const [showQuestionWarningModal, setShowQuestionWarningModal] =
-    useState(false);
+  const [showQuestionWarningModal, setShowQuestionWarningModal] = useState(false);
   const [showMatchModal, setShowMatchModal] = useState(false);
   const [currentOpponent, setCurrentOpponent] = useState(null);
-  const [defaultCategory, setDefaultCategory] = useState();
-
   const [playerRanking, setPlayerRanking] = useState('-');
-
   const [imageViewerModalVisible, setImageViewerModalVisible] = useState(false);
   const [recentUsers, setRecentUsers] = useState([]);
-  const [playerDetailModalVisible, setPlayerDetailModalVisible] =
-    useState(false);
+  const [playerDetailModalVisible, setPlayerDetailModalVisible] = useState(false);
   const [selectedPlayerDetail, setSelectedPlayerDetail] = useState(null);
-
-  const [refreshKey, setRefreshKey] = useState(0);
   const [dupUser, setDupUser] = useState([]);
   const [activeStatTab, setActiveStatTab] = useState('bowler');
   const [overAllRank, setOverAllRank] = useState();
   const [wicketRankingList, setWicketRankingList] = useState([]);
   const [overAllBattingRank, setOverAllBattingRank] = useState();
   const [scoreRankingList, setScoreRankingList] = useState([]);
-
   const navigation = useNavigation();
   const scrollViewRef = useRef();
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+
   useEffect(() => {
     const docInfo = async () => {
       const userData = await AsyncStorage.getItem('userData');
@@ -115,7 +124,7 @@ const QuizCategory = () => {
     const getAllQuiz = async () => {
       try {
         const response = await axios.get(
-          `http://192.168.1.7:7700/api/getAllCategories`,
+          `http://192.168.1.12:7700/api/getAllCategories`,
         );
         if (response) {
           setQuizCategories(response.data);
@@ -131,7 +140,7 @@ const QuizCategory = () => {
     const fetchAllUsers = async () => {
       try {
         const response = await axios.get(
-          `http://192.168.1.7:7700/api/getAllUsers`,
+          `http://192.168.1.12:7700/api/getAllUsers`,
         );
         if (response) {
           setAllUsers(response.data);
@@ -154,14 +163,13 @@ const QuizCategory = () => {
         const data = JSON.parse(userData);
 
         const response = await axios.get(
-          `http://192.168.1.7:7700/api/recentMatchesByPlayer/${data.ObjuserId}`,
+          `http://192.168.1.12:7700/api/recentMatchesByPlayer/${data.ObjuserId}`,
         );
 
         if (response) {
-          console.log('got recent users', response);
           setRecentUsers(response.data.data);
+          setFilteredUsers(response.data.data);
           loadProfileImagesForRecent(response.data.data);
-          // console.log("s333",response.data.data.userDetails);
         }
       } catch (error) {
         console.error('Error fetching recent users:', error);
@@ -177,7 +185,7 @@ const QuizCategory = () => {
         const data = JSON.parse(userData);
 
         const response = await axios.get(
-          `http://192.168.1.7:7700/api/checkUserAddQuestions/${data.ObjuserId}`,
+          `http://192.168.1.12:7700/api/checkUserAddQuestions/${data.ObjuserId}`,
         );
 
         console.log('isQuestionAvailable repsonse', response.data.status);
@@ -199,17 +207,15 @@ const QuizCategory = () => {
       try {
         // Call both APIs in parallel
         const [wicketRes, scoreRes] = await Promise.all([
-          axios.get(`http://192.168.1.7:7700/api/mostWicketByUser`),
-          axios.get(`http://192.168.1.7:7700/api/playerRankingByScore`),
+          axios.get(`http://192.168.1.12:7700/api/mostWicketByUser`),
+          axios.get(`http://192.168.1.12:7700/api/playerRankingByScore`),
         ]);
 
         if (wicketRes?.data?.data) {
-          console.log('Wicket ranking:', wicketRes.data.data);
           setWicketRankingList(wicketRes.data.data);
         }
 
         if (scoreRes?.data?.data) {
-          console.log('Score ranking:', scoreRes.data.data);
           setScoreRankingList(scoreRes.data.data);
         }
       } catch (error) {
@@ -233,7 +239,7 @@ const QuizCategory = () => {
       console.log('batsman name', data.TeamName);
 
       const response = await axios.post(
-        `http://192.168.1.7:7700/api/createLiveRoom`,
+        `http://192.168.1.12:7700/api/createLiveRoom`,
         {
           batsman: {
             name: data.Name,
@@ -258,41 +264,68 @@ const QuizCategory = () => {
   };
 
   useEffect(() => {
-    if (searchQuery) {
-      const filtered = allUsers.filter(user => {
-        // Check if search query matches name (case insensitive)
-        const nameMatch = user.Name.toLowerCase().includes(
-          searchQuery.toLowerCase(),
-        );
+    const query = searchQuery.toLowerCase();
 
-        // Convert stats to strings for comparison
-        const {economy, average} = calculateBowlerStats(user);
-        const avgString = average.toString();
-        const econString = economy.toString();
+    let filtered = [];
 
-        // Check if search query matches average or economy
-        const statMatch =
-          avgString.includes(searchQuery) || econString.includes(searchQuery);
+    if (searchQuery || selectedCategory) {
+      if (activeTab === "All") {
+        filtered = allUsers.filter(user => {
 
-        return nameMatch || statMatch;
-      });
-      setFilteredUsers(filtered);
+          const nameMatch = user.Name.toLowerCase().includes(query);
+
+          const { economy, average } = calculateBowlerStats(user);
+          const avgString = average.toString();
+          const econString = economy.toString();
+
+          const statMatch = avgString.includes(query) || econString.includes(query);
+
+          return nameMatch || statMatch || categoryMatch;
+        });
+      } else if (activeTab === "Recent") {
+        filtered = recentUsers?.filter(user => {
+          const nameMatch = user.OpponentName.toLowerCase().includes(query);
+
+          const opponentUser = allUsers.find(u => u.Name === user.OpponentName);
+          const { economy, average } = opponentUser
+            ? calculateBowlerStats(opponentUser)
+            : { economy: '—', average: '—' };
+
+          const avgString = average.toString();
+          const econString = economy.toString();
+
+          const statMatch = avgString.includes(query) || econString.includes(query);
+
+          return nameMatch || statMatch ;
+        }) || [];
+      }
     } else {
-      setFilteredUsers(allUsers);
+      filtered = activeTab === "All" ? allUsers : recentUsers || [];
     }
-  }, [searchQuery, allUsers]);
+
+    setFilteredUsers(filtered);
+  }, [searchQuery, allUsers, recentUsers, activeTab, selectedCategory]);
+
 
   useEffect(() => {
+
     if (selectedCategory) {
-      const filtered = allUsers.filter(user =>
-        user.Questions?.some(
-          question =>
-            question.category?.toLowerCase() === selectedCategory.toLowerCase(),
-        ),
-      );
-      setFilteredUsers(filtered);
+      if(activeTab === "All"){
+        const filtered = allUsers.filter(user =>
+          user.Questions?.some(
+            question =>
+              question.category?.toLowerCase() === selectedCategory.toLowerCase(),
+          ),
+        );
+        setFilteredUsers(filtered);
+      } else if(activeTab === "Recent"){
+        const filtered = recentUsers.filter(user =>
+          user.Category?.toLowerCase() === selectedCategory?.toLowerCase() || ''
+        );
+        setFilteredUsers(filtered);
+      }
     }
-  }, [selectedCategory, allUsers]);
+  }, [selectedCategory, allUsers, recentUsers]);
 
   const getCategoryIcon = categoryName => {
     switch (categoryName.toLowerCase()) {
@@ -316,7 +349,13 @@ const QuizCategory = () => {
   const renderCategoryItem = ({item, index}) => (
     <TouchableOpacity
       style={styles.categoryItem}
-      onPress={() => setSelectedCategory(item.Name)}>
+      onPress={() =>
+        setSelectedCategory(prev =>
+          prev === item.Name ? null : item.Name
+        )
+      }
+
+    >
       <View
         style={[
           styles.quizContainer,
@@ -350,7 +389,7 @@ const QuizCategory = () => {
     setSelectedPlayerDetail(null);
   }, [activeTab]);
 
-  const calculateBowlerStats = player => {
+  const calculateBowlerStats = (player) => {
     const economy = (player.totalRunGiven || 0) / (player.totalOverBowled || 1);
     const average = (player.totalRunGiven || 0) / (player.WicketCount || 1);
     return {
@@ -358,37 +397,6 @@ const QuizCategory = () => {
       average: average.toFixed(2),
     };
   };
-
-  const handleViewPlayersData = async category => {
-    try {
-      const response = await axios.post(
-        `http://192.168.1.7:7700/api/bowlerCategoryRank`,
-        {
-          playerName: selectedPlayer.Name,
-          category,
-        },
-      );
-
-      if (response?.data) {
-        setPlayerRanking(response.data.rank);
-        // setSelectedCategory(response.data.categoryName);
-        console.log("Got player's category wicket ranking", response.data);
-      }
-    } catch (error) {
-      console.log('Error getting category wicket ranking', error.message);
-    }
-  };
-
-  useEffect(() => {
-    if (!selectedPlayer) return;
-
-    const finalCategory =
-      selectedCategory ||
-      defaultCategory ||
-      selectedPlayer.Questions[0]?.category;
-
-    handleViewPlayersData(finalCategory);
-  }, [selectedPlayer, selectedCategory, defaultCategory]);
 
   const renderUserItem = ({item}) => {
     if (actualName === item.Name) {
@@ -399,34 +407,71 @@ const QuizCategory = () => {
     const isSelected = selectedPlayer?._id === item._id;
     return (
       <TouchableOpacity
-        style={[styles.userItem, isSelected && styles.selectedUserItem]}
+        style={[styles.userItem, isSelected && styles.selectedUserItem, styles.gradientBorder]}
         onPress={() => {
           // Toggle selection - if already selected, deselect
           if (isSelected) {
             setSelectedPlayer(null);
             setSelectedPlayerDetail(null);
-          } else {   
+          } else {
             setSelectedPlayer(item);
             setSelectedPlayerDetail(item);
           }
-          console.log('rendered items', item);
-        }}>
+        }
+      }>
+          <LinearGradient
+            colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+            style={styles.gradientTopLeft}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 1}}
+          />
+          <LinearGradient
+            colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
+            style={styles.gradientBottomRight}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 1}}
+          />
+          <LinearGradient
+            colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+            style={styles.gradientBottomLeft}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 1}}
+          />
+          <LinearGradient
+            colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
+            style={styles.gradientTopRight}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 1}}
+          />
+          <LinearGradient
+            colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+            style={styles.gradientLeftTop}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+          />
+          
+          <LinearGradient
+            colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+            style={styles.gradientRightTop}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+          />
         <View style={styles.userMainInfo}>
           <Text style={styles.userName}>{item.Name}</Text>
-          {/* <Text style={styles.userTeam}>{item.TeamName || 'No Team'}</Text> */}
-          {item.TeamName && (
-            <Image
-              source={{
-                uri: `file://${
-                  RNFS.DocumentDirectoryPath
-                }/undefined/200x200/${item.TeamName.replace(/\s+/g, '')}.png`,
-              }}
-              style={styles.teamLogoTable}
-              // defaultSource={require('../../assets/default-team.png')}
-              onError={() => console.log('Failed to load team logo')}
-            />
-          )}
         </View>
+        
+        {item.TeamName && (
+          <Image
+            source={{
+              uri: `file://${
+                RNFS.DocumentDirectoryPath
+              }/undefined/200x200/${item.TeamName.replace(/\s+/g, '')}.png`,
+            }}
+            style={styles.teamLogoTable}
+            // defaultSource={require('../../assets/default-team.png')}
+            onError={() => console.log('Failed to load team logo')}
+          />
+        )}
 
         {selectedPlayer?._id === item._id ? (
           // setDefaultCategory(selectedPlayer.Questions[0]?.category),
@@ -455,368 +500,67 @@ const QuizCategory = () => {
     );
   };
 
-  const PlayerDetailModal = ({player, visible, onClose}) => {
-    if (!player) return null;
+  function getRelativeTime(date) {
+    const isoRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+    if (typeof date !== 'string' || !isoRegex.test(date) || isNaN(Date.parse(date))) {
+      return 'N/A';
+    }
 
-    const [localSelectedCategory, setLocalSelectedCategory] = useState(null);
-    const {economy, average} = calculateBowlerStats(player);
-    console.log('playerrrr from the modal', player);
-    // setSelectedCategory(player.Questions[0].category);
-    // Get unique categories for dropdown
-    const categories = useMemo(() => {
-      const uniqueSet = new Set(player?.Questions?.map(q => q.category));
-      return Array.from(uniqueSet);
-    }, [player]);
+    const now = new Date();
+    const target = new Date(date);
+    const secondsDiff = Math.floor((now - target) / 1000);
+    const absSeconds = Math.abs(secondsDiff);
 
-    // Handle dropdown value change
-    const handleCategoryChange = category => {
-      // If clicking the same category, don't recalculate
-      if (selectedCategory === category) return;
+    // If within 24 hours → show relative hours/mins/secs
+    if (absSeconds < 60) return `${absSeconds}s ago`;
+    const minutes = Math.floor(absSeconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
 
-      setSelectedCategory(category);
+    // Strip time for day comparisons
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+    const diffDays = Math.round((startOfTarget - startOfToday) / (1000 * 60 * 60 * 24));
 
-      if (!category) {
-        setPlayerRanking('-');
-        return;
-      }
+    // Special day labels
+    if (diffDays === 0) return "Today";
+    if (diffDays === -1) return "Yesterday";
+    if (diffDays === 1) return "Tomorrow";
 
-      // Calculate points for the selected category
-      const categoryQuestions = player.Questions.filter(
-        q => q.category === category,
-      );
-      const totalPoints = categoryQuestions.reduce((sum, q) => {
-        return sum + parseInt(q.Points || 0);
-      }, 0);
+    // Within 7 days → show weekday name
+    if (Math.abs(diffDays) < 7) {
+      return target.toLocaleDateString(undefined, { weekday: 'long' });
+  }
 
-      // If you have actual ranking data, use that instead
-      // For now using totalPoints as a placeholder
+  // Weeks ago / in weeks
+  const weeks = Math.floor(Math.abs(diffDays) / 7);
+  if (diffDays < 0) {
+    return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
+  } else {
+    return weeks === 1 ? "In 1 week" : `In ${weeks} weeks`;
+  }
+}
 
-      setPlayerRanking(totalPoints);
-    };
 
-    const capitalizeFirstLetter = str => {
-      if (!str) return null;
-      return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-    };
 
-    useEffect(() => {
-      if (visible && selectedCategory) {
-        const normalized = capitalizeFirstLetter(selectedCategory);
-        setSelectedCategory(normalized);
-      }
-    }, [visible, selectedCategory]);
 
-    // if (!selectedCategory) {
-    //   console.log('call hua!');
-    //   setSelectedCategory(player.Questions[0].category);
-    // }
-
-    const calculateStrikeRate = player => {
-      if (!player.totalBallsFaced || player.totalBallsFaced === 0)
-        return '0.00';
-      const strikeRate = (player.BestScore / player.TotalBallFaced) * 100;
-      return strikeRate.toFixed(2);
-    };
-
-    useEffect(() => {
-      if (
-        visible &&
-        Array.isArray(wicketRankingList) &&
-        Array.isArray(scoreRankingList) &&
-        player?.Name
-      ) {
-        // Wicket Ranking
-        const wicketIndex = wicketRankingList.findIndex(
-          user => user.Name === player.Name,
-        );
-        if (wicketIndex !== -1) {
-          setOverAllRank(wicketIndex + 1);
-        } else {
-          setOverAllRank(null);
-        }
-
-        // Score Ranking
-        const scoreIndex = scoreRankingList.findIndex(
-          user => user.Name === player.Name,
-        );
-        if (scoreIndex !== -1) {
-          setOverAllBattingRank(scoreIndex + 1);
-        } else {
-          setOverAllBattingRank(null);
-        }
-
-        console.log(
-          'Got ranks → Bowling:',
-          wicketIndex + 1,
-          'Batting:',
-          scoreIndex + 1,
-        );
-      }
-    }, [visible, wicketRankingList, scoreRankingList, player]);
-
-    return (
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={visible}
-        onRequestClose={onClose}>
-        <View style={styles.modalContainer1}>
-          <View style={styles.detailModalContent}>
-            {/* Header */}
-            <View style={styles.modalHeader1}>
-              <Text style={styles.modalTitle1}>Player Statistics</Text>
-              <TouchableOpacity onPress={onClose}>
-                <Icon name="close" size={24} color="#F26F21" />
-              </TouchableOpacity>
-            </View>
-
-            {/* Player Info */}
-            <View style={styles.playerProfileSection}>
-              {player.profileImgKey ? (
-                <Image
-                  source={{
-                    uri:
-                      profileUrls[player._id] ||
-                      'https://via.placeholder.com/40',
-                  }}
-                  style={styles.playerAvatarLarge}
-                />
-              ) : (
-                <View style={styles.avatarPlaceholder}>
-                  <Icon name="person" size={40} color="white" />
-                </View>
-              )}
-              <View style={styles.playerInfo}>
-                <Text style={styles.playerName}>{player.Name}</Text>
-                <Text style={styles.playerTeam}>
-                  {player.TeamName || 'No Team'}
-                </Text>
-              </View>
-            </View>
-
-            {/* Category Rank Row */}
-            {categories.length > 0 && (
-              <View style={styles.rankRow}>
-                <Text style={styles.rankLabel}>Category Rank</Text>
-                <Text style={styles.rankValue}>
-                  {playerRanking !== '-' ? `#${playerRanking}` : '--'}
-                </Text>
-
-                <View
-                  style={[styles.rankDropdown, {backgroundColor: '#4A399F'}]}>
-                  <Picker
-                    selectedValue={selectedCategory}
-                    dropdownIconColor="#fff"
-                    style={styles.rankPicker}
-                    onValueChange={handleCategoryChange}
-                    mode="dropdown">
-                    <Picker.Item
-                      label="Select Category"
-                      value={null}
-                      style={styles.pickerItem}
-                      color="#fff"
-                    />
-                    {categories.map((cat, index) => (
-                      <Picker.Item
-                        key={index}
-                        label={cat}
-                        value={cat}
-                        style={styles.pickerItem}
-                        color={selectedCategory === cat ? '#F26F21' : '#fff'}
-                      />
-                    ))}
-                  </Picker>
-                </View>
-              </View>
-            )}
-
-            {/* Tabs for Bowler/Batsman */}
-            <View style={playerStatsModalTabs.tabsContainer}>
-              <TouchableOpacity
-                style={[
-                  playerStatsModalTabs.tabButton,
-                  activeStatTab === 'bowler' && playerStatsModalTabs.activeTab,
-                ]}
-                onPress={() => setActiveStatTab('bowler')}>
-                <Text
-                  style={[
-                    playerStatsModalTabs.tabText,
-                    activeStatTab === 'bowler' &&
-                      playerStatsModalTabs.activeTabText,
-                  ]}>
-                  Bowler
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  playerStatsModalTabs.tabButton,
-                  activeStatTab === 'batsman' && playerStatsModalTabs.activeTab,
-                ]}
-                onPress={() => setActiveStatTab('batsman')}>
-                <Text
-                  style={[
-                    playerStatsModalTabs.tabText,
-                    activeStatTab === 'batsman' &&
-                      playerStatsModalTabs.activeTabText,
-                  ]}>
-                  Batsman
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Stat Table - Conditionally rendered based on active tab */}
-            {activeStatTab === 'bowler' ? (
-              <View style={styles.statsContainer}>
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Wickets Taken</Text>
-                  <Text style={styles.statValue}>
-                    {player.WicketCount || '0'}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Economy Rate</Text>
-                  <Text style={styles.statValue}>{economy}</Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Bowling Average</Text>
-                  <Text style={styles.statValue}>{average}</Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Total Overs</Text>
-                  <Text style={styles.statValue}>
-                    {player.totalOverBowled || '0'}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Runs Conceded</Text>
-                  <Text style={styles.statValue}>
-                    {player.totalRunGiven || '0'}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Overall Rank</Text>
-                  <Text style={styles.statValue}>{overAllRank || '0'}</Text>
-                </View>
-              </View>
-            ) : (
-              <View style={styles.statsContainer}>
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Total Score</Text>
-                  <Text style={styles.statValue}>
-                    {player.TotalScore || '0'}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Total Sixes</Text>
-                  <Text style={styles.statValue}>
-                    {player.TotalSixes || '0'}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Total Fours</Text>
-                  <Text style={styles.statValue}>
-                    {player.TotalFours || '0'}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Best Score</Text>
-                  <Text style={styles.statValue}>
-                    {player.BestScore || '0'}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Strike Rate</Text>
-                  <Text style={styles.statValue}>
-                    {calculateStrikeRate(player) || '0'}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Overall Rank</Text>
-                  <Text style={styles.statValue}>
-                    {overAllBattingRank || '0'}
-                  </Text>
-                </View>
-              </View>
-            )}
-
-            <TouchableOpacity
-              style={[
-                styles.startButton,
-                !selectedPlayer && styles.disabledButton,
-                {marginTop: 8},
-              ]}
-              activeOpacity={0.7}
-              disabled={!selectedPlayer}
-              onPress={() => {
-                handleModalClose();
-                if (!questionAvailable) {
-                  setShowQuestionWarningModal(true);
-                } else if (selectedPlayer?.Questions?.length < 6) {
-                  Alert.alert(
-                    'Error',
-                    'Selected player must have at least 6 questions',
-                  );
-                } else {
-                  handleSelectOpponent(selectedPlayer);
-
-                  const filteredQuestions = selectedCategory
-                    ? selectedPlayer.Questions.filter(
-                        q =>
-                          q.category?.toLowerCase().trim() ===
-                          selectedCategory.toLowerCase().trim(),
-                      ).slice(0, 6)
-                    : selectedPlayer.Questions.slice(0, 6);
-
-                  console.log(
-                    'questions before sending to game page',
-                    filteredQuestions,
-                  );
-
-                  console.log('selected player', selectedCategory);
-                  handleCreateRoom(selectedPlayer);
-                  setTimeout(() => {
-                    setShowMatchModal(false);
-                    navigation.navigate('GamePage', {
-                      questions: filteredQuestions,
-                      opponent: selectedPlayer,
-                    });
-                  }, 5000);
-                }
-              }}>
-              <Text style={styles.startButtonText}>START BATTING</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-    );
-  };
-
-  const renderRecentUserItem = ({item}) => {
+  const renderRecentUserItem = ({item, index}) => {
     // Find the opponent user from allUsers, needed for stats and detail
-    // console.log('calling from modal', item);
     const opponentUser = allUsers.find(user => user.Name === item.OpponentName);
-
+    console.log(opponentUser)
     // Get stats if available, otherwise fallback
     const {economy, average} = opponentUser
       ? calculateBowlerStats(opponentUser)
       : {economy: '—', average: '—'};
 
     // For selection and showing correct style/detail
-    const isSelected = selectedPlayer?.Name === item.OpponentName;
+    const isSelected = selectedPlayer?.Name === item.OpponentName && selectedPlayer?.index === index;;
 
     return (
       <TouchableOpacity
-        style={[styles.userItem, isSelected && styles.selectedUserItem]}
+        key={item._id}
+        style={[styles.userItemRecent, isSelected && styles.selectedUserItem , styles.gradientBorder]}
         onPress={() => {
           // Toggle selection
           if (isSelected) {
@@ -824,47 +568,118 @@ const QuizCategory = () => {
             setSelectedPlayerDetail(null);
           } else {
             setSelectedPlayer(
-              opponentUser || {
-                Name: item.OpponentName,
-                _id: item._id,
-              },
+              opponentUser
+                ? { ...opponentUser, index }
+                : {
+                    Name: item.OpponentName,
+                    _id: item._id,
+                    index,
+                  }
             );
-            setSelectedPlayerDetail(opponentUser);
           }
-        }}>
+        }}
+      >
+        <LinearGradient
+          colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+          style={styles.gradientTopLeft}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+        />
+        <LinearGradient
+          colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
+          style={styles.gradientBottomRight}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+        />
+        <LinearGradient
+          colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+          style={styles.gradientBottomLeft}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+        />
+        <LinearGradient
+          colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
+          style={styles.gradientTopRight}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+        />
+        <LinearGradient
+          colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+          style={styles.gradientLeftTop}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+        />
+        
+        <LinearGradient
+          colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+          style={styles.gradientRightTop}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+        />
         <View style={styles.userMainInfoRecent}>
-          <Text style={styles.userName}>{item.OpponentName}</Text>
-          <Text style={styles.userTeam}>
-            {item.Category} • {item.DateOfMatch}
-          </Text>
+            <Text style={styles.userName}>{item.OpponentName}</Text>
+            <Text style={styles.userTeam}>
+              {item.Category} • {getRelativeTime(item.DateOfMatch)}
+            </Text>
         </View>
-
-        {isSelected ? (
-          <TouchableOpacity
-            style={styles.viewButton}
-            onPress={() => setPlayerDetailModalVisible(true)}>
-            <Text style={styles.viewButtonText}>View</Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.bowlerStatsContainer}>
-            <View style={styles.statItem}>
-              {/* <Text style={styles.statLabel}>Econ</Text> */}
-              <Text style={styles.statValue}>{economy}</Text>
-            </View>
-            <View style={styles.statItem}>
-              {/* <Text style={styles.statLabel}>Avg</Text> */}
-              <Text style={styles.statValue}>{average}</Text>
-            </View>
+        <View style={styles.imageContainerStatus}>
+          <View style={{position: "relative"}}>
+            <Image
+              source={
+                item.Score >= 22
+                  ? require('../../../assets/win-background.png')
+                  : require('../../../assets/loss-background.png')
+              }
+              style={styles.status}
+              onError={() => console.log('Failed to load background image')}
+            />
+            <Text
+              style={[
+                styles.resultText,
+                { right: item.Score >= 22 ? 7 : 8 }
+              ]}
+            >
+              {item.Score >= 22 ? 'W' : 'L'}
+            </Text>
           </View>
+        </View>
+        {item.TeamName && (
+          <Image
+            source={{
+              uri: `file://${
+                RNFS.DocumentDirectoryPath
+              }/undefined/200x200/${item.TeamName.replace(/\s+/g, '')}.png`,
+            }}
+            style={styles.teamLogoTable}
+            // defaultSource={require('../../assets/default-team.png')}
+            onError={() => console.log('Failed to load team logo')}
+          />
         )}
+          {isSelected ? (
+            <TouchableOpacity
+              style={styles.viewButton}
+              onPress={() => setPlayerDetailModalVisible(true)}>
+              <Text style={styles.viewButtonText}>View</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.bowlerStatsContainer}>
+              <View style={styles.statItem}>
+                {/* <Text style={styles.statLabel}>Econ</Text> */}
+                <Text style={styles.statValue}>{economy}</Text>
+              </View>
+              <View style={styles.statItem}>
+                {/* <Text style={styles.statLabel}>Avg</Text> */}
+                <Text style={styles.statValue}>{average}</Text>
+              </View>
+            </View>
+          )}
 
-        {isSelected && <Icon name="check-circle" size={24} color="#4CAF50" />}
+          {isSelected && <Icon name="check-circle" size={24} color="#4CAF50" />}
       </TouchableOpacity>
     );
   };
 
   const clearCategoryFilter = () => {
-    console.log('clear filer se horq hai');
     setSelectedCategory(null);
     setFilteredUsers(allUsers);
   };
@@ -941,7 +756,7 @@ const QuizCategory = () => {
 
       // 🔄 Delete old image if exists
       const keyRes = await axios.get(
-        `http://192.168.1.7:7700/api/getProfileImageKey/${data.ObjuserId}`,
+        `http://192.168.1.12:7700/api/getProfileImageKey/${data.ObjuserId}`,
       );
       const existingKey = keyRes?.data?.ProfileKey;
 
@@ -979,7 +794,7 @@ const QuizCategory = () => {
 
       // 🔑 Save new key to backend
       const res = await axios.patch(
-        `http://192.168.1.7:7700/api/addProfileImage/${data.ObjuserId}`,
+        `http://192.168.1.12:7700/api/addProfileImage/${data.ObjuserId}`,
         {key: fileName},
       );
 
@@ -1000,7 +815,7 @@ const QuizCategory = () => {
 
       // Get existing image key
       const keyRes = await axios.get(
-        `http://192.168.1.7:7700/api/getProfileImageKey/${data.ObjuserId}`,
+        `http://192.168.1.12:7700/api/getProfileImageKey/${data.ObjuserId}`,
       );
       const existingKey = keyRes?.data?.ProfileKey;
 
@@ -1012,7 +827,7 @@ const QuizCategory = () => {
 
         // Remove from backend
         // await axios.patch(
-        //   `http://192.168.1.7:7700/api/removeProfileImage/${data.ObjuserId}`,
+        //   `http://192.168.1.12:7700/api/removeProfileImage/${data.ObjuserId}`,
         // );
 
         setProfileImage(null);
@@ -1030,7 +845,7 @@ const QuizCategory = () => {
       const data = JSON.parse(userData);
       try {
         const keyRes = await axios.get(
-          `http://192.168.1.7:7700/api/getProfileImageKey/${data.ObjuserId}`,
+          `http://192.168.1.12:7700/api/getProfileImageKey/${data.ObjuserId}`,
         );
 
         if (keyRes?.data?.ProfileKey) {
@@ -1136,18 +951,6 @@ const QuizCategory = () => {
     setShowMatchModal(true);
   };
 
-  const handleModalClose = () => {
-    console.log('calling close modal');
-    setPlayerDetailModalVisible(false);
-    setSelectedPlayer(null);
-    setSelectedPlayerDetail(null);
-    console.log('handle modal close se hora hai');
-    setSelectedCategory(null);
-    setRefreshKey(prev => prev + 1);
-    setFilteredUsers(dupUser);
-    console.log('filetered users', dupUser);
-  };
-
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
       'keyboardDidShow',
@@ -1177,18 +980,57 @@ const QuizCategory = () => {
 
 
 return (
-  <View style={{flex: 1}}>
-    <KeyboardAvoidingView
-      style={{flex: 1}}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}>
-      
+<View style={{ flex: 1 }}>
+  <KeyboardAvoidingView
+    style={{ flex: 1 }}
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
+  >
       {/* Fixed Header Section - No ScrollView wrapper */}
-      <View style={styles.headerContainer}>
-        <View style={styles.profileSection}>
+      <ScrollView style={[styles.headerContainer, {display: keyboardVisible && 'none'}]}>
+        <View style={[styles.profileSection, styles.gradientBorder]}>
+          <LinearGradient
+            colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+            style={styles.gradientTopLeft}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 1}}
+          />
+          <LinearGradient
+            colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
+            style={styles.gradientBottomRight}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 1}}
+          />
+          <LinearGradient
+            colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+            style={styles.gradientBottomLeft}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 1}}
+          />
+          <LinearGradient
+            colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
+            style={styles.gradientTopRight}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 1}}
+          />
+          <LinearGradient
+            colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+            style={styles.gradientLeftTop}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+          />
+          
+          <LinearGradient
+            colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+            style={styles.gradientRightTop}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+          />
+
           <Pressable
             style={styles.docInfo}
-            onPress={() => navigation.navigate('Profile')}>
+            onPress={() => navigation.navigate('Profile')}
+          >
             <View style={styles.dataContainer}>
               <Pressable
                 style={styles.imageContainer}
@@ -1216,62 +1058,60 @@ return (
                   <Text
                     allowFontScaling={false}
                     style={styles.nameText}
-                    numberOfLines={1}>
-                    {docName.length > 10
-                      ? `${docName.slice(0, 9)}...`
-                      : docName}
+                    numberOfLines={1}
+                  >
+                    {actualName}
                   </Text>
-
-                  {/* Team logo next to name */}
-                  {teamName && (
-                    <Image
-                      source={{
-                        uri: `file://${
-                          RNFS.DocumentDirectoryPath
-                        }/undefined/200x200/${teamName.replace(
-                          /\s+/g,
-                          '',
-                        )}.png`,
-                      }}
-                      style={styles.teamLogoSmall}
-                      onError={() =>
-                        console.log('Failed to load team logo')
-                      }
-                    />
-                  )}
+                  <Text allowFontScaling={false} style={styles.roleText}>
+                    {hq}
+                  </Text>
                 </View>
-                <Text allowFontScaling={false} style={styles.roleText}>
-                  {hq}
-                </Text>
+                {/* Team logo next to name */}
+                {teamName && (
+                  <Image
+                    source={{
+                      uri: `file://${
+                        RNFS.DocumentDirectoryPath
+                      }/undefined/200x200/${teamName.replace(
+                        /\s+/g,
+                        '',
+                      )}.png`,
+                    }}
+                    style={styles.teamLogoSmall}
+                    onError={() =>
+                      console.log('Failed to load team logo')
+                    }
+                  />
+                )}
               </View>
-              <View style={styles.ViewStatsText}>
-                <Text allowFontScaling={false} style={styles.statsText}>
-                  View stats
-                </Text>
-                <Icon name="chevron-right" size={20} color="black" />
-              </View>
+            </View>
+            <View style={styles.ViewStatsText}>
+              <Text allowFontScaling={false} style={styles.statsText}>
+                View stats
+              </Text>
+              <Icon name="chevron-right" size={20} color="black" />
             </View>
           </Pressable>
         </View>
-
-        <View style={styles.quizHeader}>
+        
+        {/* <View style={styles.quizHeader}>
           <Text style={styles.quizText}>QUIZ CATEGORY</Text>
           <TouchableOpacity onPress={() => setModalVisible(true)}>
             <Text style={styles.viewAllText}>View All</Text>
           </TouchableOpacity>
-        </View>
+        </View> */}
 
-        <View style={styles.categoryGrid}>
+        {/* <View style={styles.categoryGrid}>
           {quizCategories.slice(0, 3).map((item, index) => (
             <View key={item._id} style={styles.categoryItem}>
               {renderCategoryItem({item, index})}
             </View>
           ))}
-        </View>
-      </View>
-
+        </View> */}
+        <Categories quizCategories={quizCategories} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />   
+      </ScrollView>
       {/* Fixed Tabs and Search Section */}
-      <View style={{backgroundColor: '#1C2E6E', marginTop: -10}}>
+      <View style={{ backgroundColor: '#1C2E6E' }}>
         <View style={styles.tabsContainer}>
           <TouchableOpacity
             style={[
@@ -1302,33 +1142,32 @@ return (
             </Text>
           </TouchableOpacity>
         </View>
-
+        
         <View style={{paddingHorizontal: 14}}>
           <View style={styles.searchContainer}>
             <Icon name="search" size={20} color="white" />
             <TextInput
               style={styles.searchInput}
-              placeholder="Search by name, avg or econ..."
+              placeholder="Search by name, avg or economy"
               placeholderTextColor="#888"
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
           </View>
-          <View style={styles.tableHeading}>
+        </View>
+      </View>
+          {/* <View style={styles.tableHeading}>
             <Text style={styles.tableHeadingText}>USERNAME</Text>
             <View style={styles.tableSubHeading}>
               <Text style={styles.tableHeadingText}>Econ</Text>
               <Text style={styles.tableHeadingText}>Avg</Text>
             </View>
-          </View>
-        </View>
-      </View>
+          </View> */}
 
       {/* Scrollable Content Area - Only this part scrolls */}
       <View style={{flex: 1, backgroundColor: '#1C2E6E'}}>
         <ScrollView
           style={styles.scrollableContent}
-          contentContainerStyle={{paddingBottom: 100}}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={true}>
           
@@ -1349,13 +1188,15 @@ return (
               data={filteredUsers}
               renderItem={renderUserItem}
               scrollEnabled={false}
+              keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.usersListContent}
             />
           ) : (
             <FlatList
-              data={recentUsers}
+              data={filteredUsers.slice(0, 10)}
               renderItem={renderRecentUserItem}
               scrollEnabled={false}
+              keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.usersListContent}
             />
           )}
@@ -1372,15 +1213,37 @@ return (
 
       {/* All your existing modals remain the same */}
       <PlayerDetailModal
-        player={selectedPlayerDetail}
+        player={selectedPlayer}
+        setSelectedPlayer={setSelectedPlayer}
         visible={playerDetailModalVisible}
-        onClose={handleModalClose}
+        onClose={() => {
+          setSelectedCategory(null)
+          setPlayerDetailModalVisible(false)
+        }}
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
+        playerRanking={playerRanking}
+        setPlayerRanking={setPlayerRanking}
+        activeStatTab={activeStatTab}
+        setActiveStatTab={setActiveStatTab}
+        overAllRank={overAllRank}
+        setOverAllRank={setOverAllRank}
+        overAllBattingRank={overAllBattingRank}
+        setOverAllBattingRank={setOverAllBattingRank}
+        wicketRankingList={wicketRankingList}
+        scoreRankingList={scoreRankingList}
+        selectedPlayer={selectedPlayer}
+        questionAvailable={questionAvailable}
+        handleSelectOpponent={handleSelectOpponent}
+        handleCreateRoom={handleCreateRoom}
+        navigation={navigation}
+        profileUrls={profileUrls}
       />
-
-      <Modal
+      {/* All quiz categories Modal */}
+      {/* <Modal
         animationType="slide"
         transparent={true}
-        visible={modalVisible}
+        // visible={modalVisible}
         onRequestClose={() => setModalVisible(false)}>
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
@@ -1401,7 +1264,7 @@ return (
             />
           </View>
         </View>
-      </Modal>
+      </Modal> */}
 
       {/* All Users Modal */}
       <Modal
@@ -1413,7 +1276,7 @@ return (
           <View style={[styles.modalContent, {height: '80%'}]}>
             <View style={styles.modalHeader}>
               <Text allowFontScaling={false} style={styles.modalTitle}>
-                All Users
+                {activeTab==="All"? "All Users" : "Recent Matches"}
               </Text>
               <TouchableOpacity onPress={() => setUsersModalVisible(false)}>
                 <Icon name="close" size={24} color="#F26F21" />
@@ -1434,6 +1297,7 @@ return (
                 onChangeText={setSearchQuery}
               />
             </View>
+            {activeTab === "All" ? (
             <FlatList
               data={filteredUsers}
               renderItem={renderUserItem}
@@ -1441,11 +1305,21 @@ return (
               style={styles.usersList}
               contentContainerStyle={styles.usersListContent}
               nestedScrollEnabled
-            />
+            /> ): (
+              <FlatList
+                data={filteredUsers}
+                renderItem={renderRecentUserItem}
+                keyExtractor={item => item._id}
+                style={styles.usersList}
+                contentContainerStyle={styles.usersListContent}
+                nestedScrollEnabled
+              />
+            )}
           </View>
         </View>
       </Modal>
 
+      {/* Add question Modal  */}
       <Modal
         visible={showQuestionWarningModal}
         transparent={true}
@@ -1561,8 +1435,8 @@ return (
         opponent={currentOpponent}
       />
 
-      {/* Fixed Bottom Button */}
-      <View style={styles.fixedBottomContainer}>
+      {/* Fixed Bottom Button ok start batting */}
+      <View style={[styles.fixedBottomContainer, { bottom: keyboardVisible ? 30 : 0 }]}>
         <TouchableOpacity
           style={[
             styles.startButton,
@@ -1606,200 +1480,13 @@ return (
           <Text style={styles.startButtonText}>START BATTING</Text>
         </TouchableOpacity>
       </View>
-    </KeyboardAvoidingView>
-    <BottomNavigator />
-  </View>
+      </KeyboardAvoidingView>        
+  {/* Fixed BottomNavigator stays unaffected by keyboard */}
+  <BottomNavigator />
+</View>
 );
 };
- 
-const selectedPlayerModal = {
-  viewButton: {
-    backgroundColor: '#F26F21',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 15,
-    marginRight: 10,
-  },
-  viewButtonText: {
-    color: 'white',
-    fontWeight: 'bold',
-    fontSize: 12,
-  },
-  modalContainer1: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.7)',
-  },
-  detailModalContent: {
-    width: '90%',
-    backgroundColor: '#1E2B5E',
-    borderRadius: 12,
-    padding: 20,
-    maxHeight: '85%',
-  },
-  modalHeader1: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#2D3A6E',
-  },
-  modalTitle1: {
-    color: 'white',
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  playerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  modalPlayerImage: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    marginRight: 15,
-  },
-  modalPlayerPlaceholder: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#FFFFFF20',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 15,
-  },
-  playerHeaderInfo: {
-    flex: 1,
-  },
-  modalPlayerName: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  modalPlayerTeam: {
-    color: '#F26F21',
-    fontSize: 14,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  statCard: {
-    width: '48%',
-    backgroundColor: '#FFFFFF10',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 10,
-    alignItems: 'center',
-  },
-  statCardLabel: {
-    color: '#F26F21',
-    fontSize: 12,
-    fontWeight: 'bold',
-    marginBottom: 5,
-  },
-  statCardValue: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  playerProfileSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 25,
-  },
-  playerAvatarLarge: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    marginRight: 15,
-    borderWidth: 2,
-    borderColor: '#F26F21',
-  },
-  avatarPlaceholder: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: '#2D3A6E',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 15,
-    borderWidth: 2,
-    borderColor: '#F26F21',
-  },
-  playerInfo: {
-    flex: 1,
-  },
-  playerName: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  playerTeam: {
-    color: '#F26F21',
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  statsContainer: {
-    backgroundColor: '#2D3A6E',
-    borderRadius: 10,
-    padding: 15,
-  },
-  statRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  statLabel: {
-    color: '#A0A8C0',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  statValue: {
-    color: 'white',
-    fontSize: 14,
-    // fontWeight: 'bold',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#3A476E',
-    marginVertical: 2,
-  },
-};
 
-const playerStatsModalTabs = StyleSheet.create({
-  tabsContainer: {
-    flexDirection: 'row',
-    marginVertical: 10,
-    marginHorizontal: 16,
-    borderRadius: 8,
-    overflow: 'hidden',
-    backgroundColor: '#2A4073',
-  },
-  tabButton: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  activeTab: {
-    backgroundColor: '#F26F21',
-  },
-  tabText: {
-    color: 'white',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  activeTabText: {
-    color: 'white',
-  },
-});
 
 const styles = StyleSheet.create({
   headerContainer: {
@@ -1808,10 +1495,85 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 50 : 20,
   },
   profileSection: {
-    backgroundColor: '#E5E4E2',
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    backdropFilter: 'blur(2px)',
     borderRadius: 8,
-    // padding: 5,
-    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+
+  },
+  gradientBorder: {
+    borderRadius: responsiveSize(15),
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    overflow: 'hidden',
+  },
+  gradientTopLeft: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '20%',
+    height: responsiveSize(2),
+    borderTopLeftRadius: responsiveSize(15),
+  },
+  gradientBottomRight: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: '20%',
+    height: responsiveSize(2),
+    borderBottomRightRadius: responsiveSize(15),
+  },
+  gradientBottomLeft: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    width: '20%',
+    height: responsiveSize(2),
+    borderBottomRightRadius: responsiveSize(15),
+  },
+  gradientTopRight: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: '20%',
+    height: responsiveSize(2),
+    borderBottomRightRadius: responsiveSize(15),
+  },
+  gradientLeftTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: responsiveSize(2),
+    height: '50%',
+    borderTopLeftRadius: responsiveSize(15),
+    borderBottomLeftRadius: responsiveSize(15),
+  },
+  gradientRightTop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: responsiveSize(2),
+    height: '50%',
+    borderTopRightRadius: responsiveSize(15),
+    borderBottomRightRadius: responsiveSize(15),
+  },
+
+  gradientRightBottom: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: '50%',
+    height: responsiveSize(2),
+    borderRightBottomRadius: responsiveSize(15),
+  },
+  gradientLeftBottom: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    width: '50%',
+    height: responsiveSize(2),
+    borderBottomRightRadius: responsiveSize(15),
   },
   subContainer: {
     backgroundColor: '#4A399F',
@@ -1820,15 +1582,13 @@ const styles = StyleSheet.create({
   },
   docInfo: {
     width: '100%',
-    backgroundColor: '#E5E4E2',
     borderRadius: 5,
     padding: width * 0.04,
-    marginBottom: height * 0.02,
   },
   dataContainer: {
     flexDirection: 'row',
     gap: width * 0.04,
-    // marginBottom: height * 0.02,
+    width: "100%"
   },
   imageContainer: {
     padding: 5,
@@ -1841,19 +1601,17 @@ const styles = StyleSheet.create({
   },
   textContainer: {
     flex: 1,
-    justifyContent: 'center',
-    marginBottom: 15,
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   nameText: {
-    fontSize: width * 0.06,
-    color: 'black',
+    fontSize: width * 0.05,
+    color: 'white',
     fontWeight: 'bold',
-    width: 100,
   },
   roleText: {
     fontSize: width * 0.035,
-    color: 'black',
-    marginTop: -15,
+    color: 'white',
   },
   startButton: {
     backgroundColor: '#F26F21',
@@ -1918,7 +1676,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   selectedCategory: {
-    backgroundColor: '#F26F21',
+    backgroundColor: '#004100ff',
   },
   modalContainer: {
     flex: 1,
@@ -1927,8 +1685,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
   modalContent: {
-    width: '90%',
-    backgroundColor: '#4A399F',
+    width: '95%',
+    backgroundColor: 'rgba(1, 12, 69, 1)',
     borderRadius: 10,
     padding: 20,
     maxHeight: '90%',
@@ -2027,27 +1785,35 @@ const styles = StyleSheet.create({
   userItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF10',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    backdropFilter: 'blur(2px)',
     borderRadius: 10,
-    padding: 3,
+    padding: 10,
     marginBottom: 8,
     justifyContent: 'space-between',
+    position: 'relative'
+  },
+  userItemRecent:{
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    backdropFilter: 'blur(2px)',
+    borderRadius: 10,
+    padding: 5,
+    marginBottom: 8,
+    justifyContent: 'space-between',
+    position: 'relative'
   },
   userMainInfo: {
     flex: 1,
-    marginRight: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginRight: 80,
   },
   userMainInfoRecent: {
     flex: 1,
-    // marginLeft: 1,
   },
   userName: {
     color: 'white',
-    // fontWeight: 'bold',
     fontSize: 16,
   },
   userRole: {
@@ -2063,6 +1829,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginRight: 10,
+    flexShrink: 1
   },
   statItem: {
     alignItems: 'center',
@@ -2118,10 +1885,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#A0A0A0',
     opacity: 0.7,
   },
-  selectedUserItem: {
-    borderWidth: 1,
-    borderColor: '#F26F21',
-  },
   userScore: {
     color: '#888',
     fontSize: 12,
@@ -2130,7 +1893,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
-    // marginTop: 8,
     marginBottom: 5,
   },
   viewAllButtonText: {
@@ -2265,34 +2027,45 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    top: 80,
   },
   statsText: {
     fontWeight: 'bold',
     color: 'black',
   },
   nameContainer: {
-    // flex:1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    // justifyContent:'space-around',
+    flex:1,
   },
   teamLogoSmall: {
-    width: 60,
-    height: 70,
+    width: 45,
+    height: 45,
     borderRadius: 15,
-    // borderWidth: 1,
     borderColor: '#e0e0e0',
-    left: 35,
+  },
+  imageContainerStatus: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'absolute', 
+    left: '55%',
+    transform: [{ translateX: -50 }]
+  },
+  status: {
+    width: 24, // adjust to your image size
+    height: 24,
+    resizeMode: 'contain',
+  },
+  resultText: {
+    position: 'absolute',
+    top: 4, // distance from top
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#fff',
   },
   teamLogoTable: {
     width: 30,
-    height: 40,
-    borderRadius: 15,
-    // borderWidth: 1,
-    borderColor: '#e0e0e0',
-    left: 30,
+    height: 35,
+    position: 'absolute', 
+    left: '65%', 
+    transform: [{ translateX: -50 }]
   },
   playerAvatar: {
     width: 40,
@@ -2317,7 +2090,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   usersListContent: {
-    paddingBottom: 20,
+    marginBottom: 5
   },
   fixedBottomContainer: {
     padding: 16,
@@ -2408,8 +2181,17 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 12, 
   },
-
-  ...selectedPlayerModal,
+  viewButton:{
+    backgroundColor: "#F26F21",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 100,
+    marginRight: 5
+  },
+  viewButtonText: {
+    color: "white",
+    fontSize: 13,
+  }
 });
 
 export default QuizCategory;

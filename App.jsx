@@ -15,6 +15,7 @@ import LiveMatches from './src/Components/Pages/LiveMatches';
 import { LiveMatchProvider } from './src/Utility/LiveMatchContext';
 import { OnlineStatusProvider } from './src/Utility/OnlineStatusContext';
 import Test from './src/Components/Pages/Test';
+import OnlinePanel from './src/Components/OnlinePanel/OnlinePanel';
 
 
 const Stack = createNativeStackNavigator(); 
@@ -35,6 +36,7 @@ const App = () => {
           <Stack.Screen name='LeaderBoard' component={LeaderBoard}/>
           <Stack.Screen name='DownloadAssets' component={DownloadAssetsScreen}/>
           <Stack.Screen name='LiveMatch' component={LiveMatches}/>
+          <Stack.Screen name='OnlinePanel' component={OnlinePanel}/>
           </Stack.Navigator> 
         </NavigationContainer>
       </LiveMatchProvider>

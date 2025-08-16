@@ -51,7 +51,7 @@ const Profile = () => {
         setTeamLogo(parsedData.TeamName);
 
         const response = await fetch(
-          `http://192.168.1.12:7700/api/getProfileUser/${parsedData.ObjuserId}`,
+          `http://192.168.1.8:7700/api/getProfileUser/${parsedData.ObjuserId}`,
         );
         const result = await response.json();
 
@@ -78,7 +78,7 @@ const Profile = () => {
       const data = JSON.parse(userData);
       try {
         const keyRes = await axios.get(
-          `http://192.168.1.12:7700/api/getProfileImageKey/${data.ObjuserId}`,
+          `http://192.168.1.8:7700/api/getProfileImageKey/${data.ObjuserId}`,
         );
 
         if (keyRes?.data?.ProfileKey) {

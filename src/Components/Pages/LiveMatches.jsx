@@ -16,7 +16,7 @@ import { useLiveMatches } from '../../Utility/LiveMatchContext';
 import BackButton from './BackButton';
 
 const {width} = Dimensions.get('window');
-const socket = io('http://192.168.1.12:7700', {
+const socket = io('http://192.168.1.8:7700', {
   transports: ['websocket'],
   reconnection: true,
   reconnectionAttempts: 5,

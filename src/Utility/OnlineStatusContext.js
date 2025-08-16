@@ -1,4 +1,3 @@
-// OnlineStatusContext.js
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { AppState } from 'react-native';
 import { io } from 'socket.io-client';
@@ -8,7 +7,7 @@ import axios from 'axios';
 const OnlineStatusContext = createContext();
 
 // Create socket connection
-const socket = io('http://192.168.1.12:7700', {
+const socket = io('http://192.168.1.8:7700', {
   transports: ['websocket'],
   reconnection: true,
   reconnectionAttempts: 5,
@@ -30,6 +29,7 @@ export const OnlineStatusProvider = ({ children }) => {
       const userData = await AsyncStorage.getItem('userData');
       if (userData) {
         const user = JSON.parse(userData);
+        console.log("users data for online panel", user);
         setCurrentUser(user);
         return user;
       }
@@ -39,23 +39,43 @@ export const OnlineStatusProvider = ({ children }) => {
     return null;
   }, []);
 
-  // API calls for online status
-  const setUserOnline = useCallback(async (userId, userData) => {
+  const getUserData = async (userId) => {
     try {
-      await axios.post('http://192.168.1.12:7700/api/setUserOnline', {
+      const response = await axios.get(`http://192.168.1.8:7700/api/getUserAllData/${userId}`);
+      console.log("got the data for insertion", response.data);
+      return response.data;
+    } catch (error) {
+      console.log("error getting data for insertion", error);
+      throw error;
+    }
+  };
+
+  // Combined function to get fresh data and set user online
+  const setUserOnlineWithFreshData = useCallback(async (userId) => {
+    try {
+      console.log('Setting user online with fresh data');
+
+      // Get fresh user data from API
+      const userData = await getUserData(userId);
+
+      // Send both ID and user data in the request
+      await axios.post('http://192.168.1.8:7700/api/setUserOnline', {
         userId,
         userData,
         status: 'online'
       });
-      console.log('User set to online');
+
+      console.log('User set to online with fresh data');
+      return userData; // Return the fresh data for socket emit
     } catch (error) {
       console.error('Error setting user online:', error);
+      throw error;
     }
   }, []);
 
   const setUserOffline = useCallback(async (userId) => {
     try {
-      await axios.post('http://192.168.1.12:7700/api/setUserOffline', {
+      await axios.post('http://192.168.1.8:7700/api/setUserOffline', {
         userId,
         status: 'offline'
       });
@@ -67,9 +87,9 @@ export const OnlineStatusProvider = ({ children }) => {
 
   const setUserAway = useCallback(async (userId) => {
     try {
-      await axios.post('http://192.168.1.12:7700/api/setUserAway', {
+      await axios.post('http://192.168.1.8:7700/api/setUserAway', {
         userId,
-        status: 'away' // Background but app is running
+        status: 'away'
       });
       console.log('User set to away');
     } catch (error) {
@@ -100,21 +120,27 @@ export const OnlineStatusProvider = ({ children }) => {
     
     if (!currentUser) return;
 
-    const userId = currentUser.objectId || currentUser._id;
+    const userId = currentUser.ObjuserId || currentUser._id;
 
     if (appState.match(/inactive|background/) && nextAppState === 'active') {
       // App came to foreground
       console.log('App came to foreground - setting user online');
       setIsUserOnline(true);
-      await setUserOnline(userId, currentUser);
-      startHeartbeat(userId);
       
-      // Emit to socket
-      socket.emit('user-online', {
-        userId,
-        userData: currentUser,
-        timestamp: new Date()
-      });
+      try {
+        // Get fresh data and set user online in one call
+        const freshUserData = await setUserOnlineWithFreshData(userId);
+        startHeartbeat(userId);
+        
+        // Emit to socket with fresh data
+        socket.emit('user-online', {
+          userId,
+          userData: freshUserData,
+          timestamp: new Date()
+        });
+      } catch (error) {
+        console.error('Error handling app foreground:', error);
+      }
       
     } else if (appState === 'active' && nextAppState.match(/inactive|background/)) {
       // App went to background
@@ -143,7 +169,7 @@ export const OnlineStatusProvider = ({ children }) => {
     }
 
     setAppState(nextAppState);
-  }, [appState, currentUser, setUserOnline, setUserOffline, setUserAway, startHeartbeat]);
+  }, [appState, currentUser, setUserOnlineWithFreshData, setUserOffline, setUserAway, startHeartbeat]);
 
   // Socket event handlers
   const setupSocketListeners = useCallback(() => {
@@ -152,16 +178,22 @@ export const OnlineStatusProvider = ({ children }) => {
       
       const user = await loadUserData();
       if (user && appState === 'active') {
-        const userId = user.objectId || user._id;
+        const userId = user.ObjuserId || user._id;
         setIsUserOnline(true);
-        await setUserOnline(userId, user);
-        startHeartbeat(userId);
         
-        socket.emit('user-online', {
-          userId,
-          userData: user,
-          timestamp: new Date()
-        });
+        try {
+          // Get fresh data and set user online in one call
+          const freshUserData = await setUserOnlineWithFreshData(userId);
+          startHeartbeat(userId);
+          
+          socket.emit('user-online', {
+            userId,
+            userData: freshUserData,
+            timestamp: new Date()
+          });
+        } catch (error) {
+          console.error('Error handling socket connect:', error);
+        }
       }
     });
 
@@ -183,7 +215,6 @@ export const OnlineStatusProvider = ({ children }) => {
     // Listen for challenge requests
     socket.on('challenge-received', (challengeData) => {
       console.log('Challenge received:', challengeData);
-      // Show notification here
       showChallengeNotification(challengeData);
     });
 
@@ -205,22 +236,11 @@ export const OnlineStatusProvider = ({ children }) => {
       setOnlineUsers(prev => prev.filter(user => user.userId !== userId));
     });
 
-  }, [appState, loadUserData, setUserOnline, startHeartbeat]);
+  }, [appState, loadUserData, setUserOnlineWithFreshData, startHeartbeat]);
 
   // Show challenge notification
   const showChallengeNotification = (challengeData) => {
-    // Use react-native-push-notification or similar
-    // This will show notification even if app is in background
     console.log('Showing challenge notification:', challengeData);
-    
-    // Example with react-native-push-notification:
-    // PushNotification.localNotification({
-    //   title: "Challenge Received!",
-    //   message: `${challengeData.challenger.name} wants to challenge you!`,
-    //   playSound: true,
-    //   soundName: 'default',
-    //   userInfo: challengeData
-    // });
   };
 
   // Send challenge to online user
@@ -238,8 +258,9 @@ export const OnlineStatusProvider = ({ children }) => {
   // Fetch online users from API
   const fetchOnlineUsers = useCallback(async () => {
     try {
-      const response = await axios.get('http://192.168.1.12:7700/api/getUserOnline');
-      setOnlineUsers(response.data);
+      const response = await axios.get('http://192.168.1.8:7700/api/getUserOnline');
+      console.log("got data for online users", response.data.userData);
+      setOnlineUsers(response.data.users);
     } catch (error) {
       console.error('Error fetching online users:', error);
     }
@@ -280,26 +301,25 @@ export const OnlineStatusProvider = ({ children }) => {
       
       // Set user offline when component unmounts
       if (currentUser) {
-        const userId = currentUser.objectId || currentUser._id;
+        const userId = currentUser.ObjuserId || currentUser._id;
         setUserOffline(userId);
         socket.emit('user-offline', { userId, timestamp: new Date() });
       }
     };
   }, []);
 
-    const value = useMemo(
-        () => ({
-            onlineUsers,
-            currentUser,
-            isUserOnline,
-            appState,
-            sendChallenge,
-            fetchOnlineUsers,
-            socket
-        }),
-        [onlineUsers, currentUser, isUserOnline, appState, sendChallenge, fetchOnlineUsers, socket]
-    );
-
+  const value = useMemo(
+    () => ({
+      onlineUsers,
+      currentUser,
+      isUserOnline,
+      appState,
+      sendChallenge,
+      fetchOnlineUsers,
+      socket
+    }),
+    [onlineUsers, currentUser, isUserOnline, appState, sendChallenge, fetchOnlineUsers, socket]
+  );
 
   return (
     <OnlineStatusContext.Provider value={value}>

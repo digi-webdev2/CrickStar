@@ -190,7 +190,7 @@ const CreateQuestionScreen = () => {
         setIsLoadingQuestions(true);
         try {
           const response = await axios.get(
-            'http://192.168.1.21:7700/api/fetchAllQuestions',
+            'http://192.168.1.10:7700/api/fetchAllQuestions',
           );
           console.log('fetched questions', response.data);
           setAllQuestions(response.data);
@@ -269,7 +269,7 @@ const CreateQuestionScreen = () => {
       );
 
       const response = await axios.post(
-        `http://192.168.1.21:7700/api/addSixQuestionsByUser/${data.ObjuserId}`,
+        `http://192.168.1.10:7700/api/addSixQuestionsByUser/${data.ObjuserId}`,
         {
           questions: selectedQuestionsData,
         },
@@ -329,7 +329,7 @@ const CreateQuestionScreen = () => {
         });
 
         const uploadResponse = await axios.post(
-          'http://192.168.1.21:7700/api/upload-question-media',
+          'http://192.168.1.10:7700/api/upload-question-media',
           formData,
           {headers: {'Content-Type': 'multipart/form-data'}},
         );
@@ -378,7 +378,7 @@ const CreateQuestionScreen = () => {
       // If we've reached 6 questions, submit them all
       if (newQuestions.length === 6) {
         const response = await axios.post(
-          `http://192.168.1.21:7700/api/addSixQuestionsByUser/${data.ObjuserId}`,
+          `http://192.168.1.10:7700/api/addSixQuestionsByUser/${data.ObjuserId}`,
           {
             questions: newQuestions,
           },

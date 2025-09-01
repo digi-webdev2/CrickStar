@@ -98,7 +98,7 @@ const App = () => {
       const user = JSON.parse(userData);
       const userId = user.ObjuserId || user._id;
       if (userId) {
-        await axios.post('http://192.168.1.21:7700/api/updateFCMToken', {
+        await axios.post('http://192.168.1.10:7700/api/updateFCMToken', {
           userId,
           fcmToken: token,
           deviceInfo: { platform: Platform.OS, version: Platform.Version },

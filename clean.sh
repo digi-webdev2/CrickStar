@@ -25,3 +25,7 @@ npm install
 fi
 
 echo "✅ Cleanup complete! You can now run: npx react-native run-android"
+
+
+#first give it execute mode "chmod +x clean.sh"
+#second run it using "./clean.sh"

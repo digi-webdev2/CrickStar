@@ -49,7 +49,7 @@ const PlayerDetailModal = ({
 
     try {
       const response = await axios.post(
-        `http://192.168.1.21:7700/api/bowlerCategoryRank`,
+        `http://192.168.1.10:7700/api/bowlerCategoryRank`,
         {
           playerName: player?.Name,
           category,

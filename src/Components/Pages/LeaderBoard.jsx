@@ -18,6 +18,7 @@ import BackButton from './BackButton';
 import BottomNavigator from '../Navigator/BottomNavigator';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import RNFS from 'react-native-fs';
 
 const {width, height} = Dimensions.get('window');
 
@@ -41,11 +42,13 @@ const LeaderBoard = () => {
   const [categoryData, setCategoryData] = useState([]);
   const [sixesByCategoryData, setSixesByCategoryData] = useState([]);
   const [foursByCategoryData, setFoursByCategoryData] = useState([]);
-  const [bowlersWicketByCategoryData, setBowlersWicketByCategoryData] = useState([]);
+  const [bowlersWicketByCategoryData, setBowlersWicketByCategoryData] =
+    useState([]);
   const [bowlersAverage, setBowlersAverage] = useState([]);
   const [bowlersEconomy, setBowlersEconomy] = useState([]);
   const [bowlersAverageByCategory, setBowlersAverageByCategory] = useState([]);
-  const [bowlersEconomyByCategory ,setBowlersEconomyByCategory] = useState([]);
+  const [bowlersEconomyByCategory, setBowlersEconomyByCategory] = useState([]);
+  const [teamLogo, setTeamLogo] = useState('');
 
   useEffect(() => {
     fetchTabData();
@@ -61,7 +64,7 @@ const LeaderBoard = () => {
   const fetchTabData = async () => {
     try {
       setLoadingTabs(true);
-      const response = await axios.get('http://192.168.1.8:7700/api/getTabs');
+      const response = await axios.get('http://192.168.1.21:7700/api/getTabs');
       const visibleTabs = response.data.data.filter(tab => tab.isVisible);
       setTabData(visibleTabs.reverse());
 
@@ -93,35 +96,36 @@ const LeaderBoard = () => {
         if (activeTopTab === 'Batsman') {
           if (activeMiddleTab === 'Sixes') {
             const res = await axios.get(
-              `http://192.168.1.8:7700/api/sixesByCategory/${activeBottomTab}`,
+              `http://192.168.1.21:7700/api/sixesByCategory/${activeBottomTab}`,
             );
             setSixesByCategoryData(res.data.data);
+            // setTeamLogo()
             console.log('sixesByCategoryData', res.data.data);
           } else if (activeMiddleTab === 'Fours') {
             const res = await axios.get(
-              `http://192.168.1.8:7700/api/foursByCategory/${activeBottomTab}`,
+              `http://192.168.1.21:7700/api/foursByCategory/${activeBottomTab}`,
             );
             setFoursByCategoryData(res.data.data);
           } else if (activeMiddleTab === 'Rank') {
             const res = await axios.get(
-              `http://192.168.1.8:7700/api/getPlayerRankingByCategory/${activeBottomTab}`,
+              `http://192.168.1.21:7700/api/getPlayerRankingByCategory/${activeBottomTab}`,
             );
             setCategoryData(res.data.data);
           }
         } else if (activeTopTab === 'Bowler') {
           if (activeMiddleTab === 'Wickets') {
             const res = await axios.get(
-              `http://192.168.1.8:7700/api/bowlersWicketByCategory/${activeBottomTab}`,
+              `http://192.168.1.21:7700/api/bowlersWicketByCategory/${activeBottomTab}`,
             );
             setBowlersWicketByCategoryData(res.data.data);
-          }else if (activeMiddleTab === 'Average') {
+          } else if (activeMiddleTab === 'Average') {
             const res = await axios.get(
-              `http://192.168.1.8:7700/api/bowlerAvgByCategory/${activeBottomTab}`,
-            )
+              `http://192.168.1.21:7700/api/bowlerAvgByCategory/${activeBottomTab}`,
+            );
             setBowlersAverageByCategory(res.data.data);
-          }else if (activeMiddleTab === 'Economy') {
+          } else if (activeMiddleTab === 'Economy') {
             const res = await axios.get(
-              `http://192.168.1.8:7700/api/bowlerEconomyByCategory/${activeBottomTab}`,
+              `http://192.168.1.21:7700/api/bowlerEconomyByCategory/${activeBottomTab}`,
             );
 
             setBowlersEconomyByCategory(res.data.data);
@@ -132,39 +136,38 @@ const LeaderBoard = () => {
         if (activeTopTab === 'Batsman') {
           if (activeMiddleTab === 'Rank') {
             const res = await axios.get(
-              'http://192.168.1.8:7700/api/playerRankingByScore',
+              'http://192.168.1.21:7700/api/playerRankingByScore',
             );
             setWorldRankData(res.data.data);
           } else if (activeMiddleTab === 'Sixes') {
             const res = await axios.get(
-              'http://192.168.1.8:7700/api/mostSixHitByPlayer',
+              'http://192.168.1.21:7700/api/mostSixHitByPlayer',
             );
             setMostSixesData(res.data.data);
           } else if (activeMiddleTab === 'Fours') {
             const res = await axios.get(
-              'http://192.168.1.8:7700/api/mostFoursByPlayer',
+              'http://192.168.1.21:7700/api/mostFoursByPlayer',
             );
             setMostFoursData(res.data.data);
           }
         } else if (activeTopTab === 'Bowler') {
           if (activeMiddleTab === 'Wickets') {
             const res = await axios.get(
-              'http://192.168.1.8:7700/api/mostWicketByUser',
+              'http://192.168.1.21:7700/api/mostWicketByUser',
             );
             setMostWicketsData(res.data.data);
-          }else if (activeMiddleTab === 'Average') {
-             const res = await axios.get(
-              `http://192.168.1.8:7700/api/bowlersAvg`,
+          } else if (activeMiddleTab === 'Average') {
+            const res = await axios.get(
+              `http://192.168.1.21:7700/api/bowlersAvg`,
             );
             setBowlersAverage(res.data.data);
-          }else if (activeMiddleTab === 'Economy') {
-           
+          } else if (activeMiddleTab === 'Economy') {
             const res = await axios.get(
-              'http://192.168.1.8:7700/api/bowlerEconomy',
+              'http://192.168.1.21:7700/api/bowlerEconomy',
             );
             setBowlersEconomy(res.data.data);
+          }
         }
-      }
       }
 
       // Load profile images for all players
@@ -213,7 +216,7 @@ const LeaderBoard = () => {
     try {
       setLoadingUserDetails(true);
       const response = await axios.get(
-        `http://192.168.1.8:7700/api/getProfileUser/${userId}`,
+        `http://192.168.1.21:7700/api/getProfileUser/${userId}`,
       );
       setUserDetails(response.data);
     } catch (error) {
@@ -292,17 +295,17 @@ const LeaderBoard = () => {
     } else if (activeTopTab === 'Bowler') {
       if (activeMiddleTab === 'Wickets') {
         if (activeBottomTab !== 'All') {
-          statValue = item.Wickets || 0; 
+          statValue = item.Wickets || 0;
         } else {
           statValue = item.WicketCount || 0;
         }
-      }else if (activeMiddleTab === 'Average') {
+      } else if (activeMiddleTab === 'Average') {
         if (activeBottomTab !== 'All') {
           statValue = item.Avg || 0;
         } else {
           statValue = item.Avg || 0;
         }
-      }else if (activeMiddleTab === 'Economy') {
+      } else if (activeMiddleTab === 'Economy') {
         if (activeBottomTab !== 'All') {
           statValue = item.Economy || 0;
         } else {
@@ -314,7 +317,8 @@ const LeaderBoard = () => {
     return (
       <View style={[styles.playerRow, index % 2 === 0 && styles.evenRow]}>
         <View style={[styles.cell, styles.rankCell]}>
-          <View style={[styles.rankBadge, actualRank <= 3 && styles.topRankBadge]}>
+          <View
+            style={[styles.rankBadge, actualRank <= 3 && styles.topRankBadge]}>
             <Text
               allowFontScaling={false}
               style={[styles.rankText, actualRank <= 3 && styles.topRankText]}>
@@ -335,7 +339,9 @@ const LeaderBoard = () => {
           }}>
           <Image
             source={{
-              uri: profileUrls[item._id] || 'https://via.placeholder.com/40',
+              uri: `file://${
+                RNFS.DocumentDirectoryPath
+              }/undefined/200x200/${item.TeamName.replace(/\s+/g, '')}.png`,
             }}
             style={styles.playerAvatar}
           />
@@ -389,22 +395,22 @@ const LeaderBoard = () => {
       if (activeMiddleTab === 'Fours') return mostFoursData;
     } else if (activeTopTab === 'Bowler') {
       if (activeMiddleTab === 'Wickets') return mostWicketsData;
-      if( activeMiddleTab === 'Average') return bowlersAverage;
-      if( activeMiddleTab === 'Economy') return bowlersEconomy;
+      if (activeMiddleTab === 'Average') return bowlersAverage;
+      if (activeMiddleTab === 'Economy') return bowlersEconomy;
     }
 
     return [];
   };
 
-  const reorderDataWithUserFirst = (data) => {
+  const reorderDataWithUserFirst = data => {
     if (!userName) return data;
-    
+
     const userIndex = data.findIndex(item => item.Name === userName);
     if (userIndex === -1) return data;
-    
+
     const userItem = data[userIndex];
     const restData = data.filter((_, i) => i !== userIndex);
-    
+
     return [userItem, ...restData];
   };
 
@@ -433,7 +439,7 @@ const LeaderBoard = () => {
         {renderTableHeader()}
         <FlatList
           data={reorderedData}
-          renderItem={({item, index}) => 
+          renderItem={({item, index}) =>
             renderPlayerRow({item, index, originalData: data})
           }
           keyExtractor={(item, index) => item._id || index.toString()}
@@ -852,7 +858,7 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingTop: 8,
     paddingBottom: 15,
   },
@@ -873,7 +879,7 @@ const styles = StyleSheet.create({
   tableHeader: {
     flexDirection: 'row',
     backgroundColor: '#1A2E6E',
-    paddingVertical: 12,
+    paddingVertical: 10,
     paddingHorizontal: 10,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.1)',
@@ -891,11 +897,11 @@ const styles = StyleSheet.create({
   playerRow: {
     flexDirection: 'row',
     paddingHorizontal: 10,
-    paddingVertical: 10,
+    paddingVertical: 1,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.05)',
     alignItems: 'center',
-    minHeight: 50,
+    minHeight: 13,
   },
   evenRow: {
     backgroundColor: 'rgba(255, 255, 255, 0.02)',
@@ -918,15 +924,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   rankBadge: {
-    width: 26,
-    height: 26,
+    width: 22,
+    height: 22,
     borderRadius: 13,
-    backgroundColor: '#2D4379',
+    // backgroundColor: '#2D4379',
     justifyContent: 'center',
     alignItems: 'center',
   },
   topRankBadge: {
-    backgroundColor: '#FFD700',
+    // backgroundColor: '#FFD700',
   },
   rankText: {
     color: '#FFD700',
@@ -934,11 +940,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   topRankText: {
-    color: '#0A1B3D',
+    color: '#FFD700',
   },
   playerAvatar: {
-    width: 30,
-    height: 30,
+    width: 24,
+    height: 24,
     borderRadius: 15,
     marginRight: 8,
     borderWidth: 1,

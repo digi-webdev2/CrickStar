@@ -23,6 +23,9 @@ const BackButton = ({ style, iconColor = '#FFFFFF', iconSize = 24 }) => {
     if (route.name === 'GamePage') {
       setShowModal(true);
       return true; 
+    }else if(route.name === 'Profile'){
+      navigation.goBack();
+      return true;
     }
     navigation.goBack();
     return false; 
@@ -50,7 +53,7 @@ useEffect(() => {
   const handleEndLiveMatch = async() =>{
        
     try {
-      const response = await axios.patch(`http://192.168.1.8:7700/api/endLiveMatch`,{
+      const response = await axios.patch(`http://192.168.1.21:7700/api/endLiveMatch`,{
         matchId: matchId,
       });
 

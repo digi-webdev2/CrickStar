@@ -75,7 +75,7 @@ const BottomNavigator = () => {
             styles.tabText,
             activeTab === 'create' && styles.activeTabText,
           ]}>
-          Create
+          Bowl
         </Text>
       </TouchableOpacity>
 

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "80309086470",
+    "project_id": "crickstar-b8b79",
+    "storage_bucket": "crickstar-b8b79.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:80309086470:android:d428d9431031e24d425687",
+        "android_client_info": {
+          "package_name": "com.crickstar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2lWQRaE7oqBm2Bo4dF4MlIi5kpf0umMk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

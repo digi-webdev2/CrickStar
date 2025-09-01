@@ -7,7 +7,7 @@ import {
   Image,
   KeyboardAvoidingView,
   Keyboard,
-  Platform,
+  Platform, 
   TouchableWithoutFeedback,
   ScrollView,
   TouchableOpacity,
@@ -42,7 +42,7 @@ const Home = () => {
 
       try {
         const response = await axios.get(
-          `http://192.168.1.8:7700/api/getAllDoctors/${data.ObjmrId}`,
+          `http://192.168.1.21:7700/api/getAllDoctors/${data.ObjmrId}`,
         );
 
         if (response) {

@@ -21,7 +21,7 @@ import React, {useEffect, useState, useRef} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import axios from 'axios';
-import BottomNavigator from '../Navigator/BottomNavigator';
+import AppLayout from '../Layouts/AppLayout';
 import {useNavigation} from '@react-navigation/native';
 import uuid from 'react-native-uuid';
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
@@ -124,7 +124,7 @@ const QuizCategory = () => {
     const getAllQuiz = async () => {
       try {
         const response = await axios.get(
-          `http://192.168.1.10:7700/api/getAllCategories`,
+          `http://192.168.1.3:7700/api/getAllCategories`,
         );
         console.log("quiz categoriessssss", response.data)
         if (response) {
@@ -141,7 +141,7 @@ const QuizCategory = () => {
     const fetchAllUsers = async () => {
       try {
         const response = await axios.get(
-          `http://192.168.1.10:7700/api/getAllUsers`,
+          `http://192.168.1.3:7700/api/getAllUsers`,
         );
         if (response) {
           setAllUsers(response.data);
@@ -164,7 +164,7 @@ const QuizCategory = () => {
         const data = JSON.parse(userData);
 
         const response = await axios.get(
-          `http://192.168.1.10:7700/api/recentMatchesByPlayer/${data.ObjuserId}`,
+          `http://192.168.1.3:7700/api/recentMatchesByPlayer/${data.ObjuserId}`,
         );
 
         if (response) {
@@ -186,7 +186,7 @@ const QuizCategory = () => {
         const data = JSON.parse(userData);
 
         const response = await axios.get(
-          `http://192.168.1.10:7700/api/checkUserAddQuestions/${data.ObjuserId}`,
+          `http://192.168.1.3:7700/api/checkUserAddQuestions/${data.ObjuserId}`,
         );
 
         console.log('isQuestionAvailable repsonse', response.data.status);
@@ -208,8 +208,8 @@ const QuizCategory = () => {
       try {
         // Call both APIs in parallel
         const [wicketRes, scoreRes] = await Promise.all([
-          axios.get(`http://192.168.1.10:7700/api/mostWicketByUser`),
-          axios.get(`http://192.168.1.10:7700/api/playerRankingByScore`),
+          axios.get(`http://192.168.1.3:7700/api/mostWicketByUser`),
+          axios.get(`http://192.168.1.3:7700/api/playerRankingByScore`),
         ]);
 
         if (wicketRes?.data?.data) {
@@ -240,7 +240,7 @@ const QuizCategory = () => {
       console.log('batsman name', data.TeamName);
 
       const response = await axios.post(
-        `http://192.168.1.10:7700/api/createLiveRoom`,
+        `http://192.168.1.3:7700/api/createLiveRoom`,
         {
           batsman: {
             name: data.Name,
@@ -707,106 +707,103 @@ const QuizCategory = () => {
     return true;
   };
 
+  const handleImageUpload = async (source) => {
+    try {
+      const userData = await AsyncStorage.getItem('userData');
+      const data = JSON.parse(userData);
 
+      setUploading(true);
 
-const handleImageUpload = async (source) => {
-  try {
-    const userData = await AsyncStorage.getItem('userData');
-    const data = JSON.parse(userData);
+      if (source === 'camera') {
+        const hasPermission = await requestCameraPermission();
+        if (!hasPermission) {
+          Alert.alert(
+            'Permission Denied',
+            'Camera permission is required to take a photo.'
+          );
+          setUploading(false);
+          return;
+        }
+      }
 
-    setUploading(true);
+      let result;
+      if (source === 'camera') {
+        result = await launchCamera({ mediaType: 'photo', quality: 0.8 });
+      } else {
+        result = await launchImageLibrary({ mediaType: 'photo', quality: 0.8 });
+      }
 
-    if (source === 'camera') {
-      const hasPermission = await requestCameraPermission();
-      if (!hasPermission) {
-        Alert.alert(
-          'Permission Denied',
-          'Camera permission is required to take a photo.'
-        );
+      if (
+        result?.didCancel ||
+        !result.assets ||
+        !Array.isArray(result.assets) ||
+        result.assets.length === 0
+      ) {
+        console.warn('Image selection canceled or failed:', result);
         setUploading(false);
         return;
       }
-    }
 
-    let result;
-    if (source === 'camera') {
-      result = await launchCamera({ mediaType: 'photo', quality: 0.8 });
-    } else {
-      result = await launchImageLibrary({ mediaType: 'photo', quality: 0.8 });
-    }
+      const imageUri = result.assets[0].uri;
+      const fileType = result.assets[0].type || 'image/jpeg';
+      const fileName = `${uuid.v4()}.${fileType.split('/')[1] || 'jpg'}`;
 
-    if (
-      result?.didCancel ||
-      !result.assets ||
-      !Array.isArray(result.assets) ||
-      result.assets.length === 0
-    ) {
-      console.warn('Image selection canceled or failed:', result);
-      setUploading(false);
-      return;
-    }
+      // 🔄 Save a local copy in app's document directory
+      const localPath = `${RNFS.DocumentDirectoryPath}/${fileName}`;
+      await RNFS.copyFile(imageUri, localPath);
 
-    const imageUri = result.assets[0].uri;
-    const fileType = result.assets[0].type || 'image/jpeg';
-    const fileName = `${uuid.v4()}.${fileType.split('/')[1] || 'jpg'}`;
+      // 👉 Save local path to AsyncStorage so profile can load instantly
+      await AsyncStorage.setItem('profileImage', `file://${localPath}`);
+      setProfileImage(`file://${localPath}`);
 
-    // 🔄 Save a local copy in app's document directory
-    const localPath = `${RNFS.DocumentDirectoryPath}/${fileName}`;
-    await RNFS.copyFile(imageUri, localPath);
+      // 🔄 Delete old image from S3 if exists
+      const keyRes = await axios.get(
+        `http://192.168.1.3:7700/api/getProfileImageKey/${data.ObjuserId}`
+      );
+      const existingKey = keyRes?.data?.ProfileKey;
 
-    // 👉 Save local path to AsyncStorage so profile can load instantly
-    await AsyncStorage.setItem('profileImage', `file://${localPath}`);
-    setProfileImage(`file://${localPath}`);
-
-    // 🔄 Delete old image from S3 if exists
-    const keyRes = await axios.get(
-      `http://192.168.1.10:7700/api/getProfileImageKey/${data.ObjuserId}`
-    );
-    const existingKey = keyRes?.data?.ProfileKey;
-
-    if (existingKey) {
-      try {
-        await axios.delete(
-          `https://somprazquiz.digilateral.com/deleteObjectcric`,
-          { params: { fileName: existingKey } }
-        );
-      } catch (deleteErr) {
-        console.warn('Failed to delete old image:', deleteErr);
+      if (existingKey) {
+        try {
+          await axios.delete(
+            `https://somprazquiz.digilateral.com/deleteObjectcric`,
+            { params: { fileName: existingKey } }
+          );
+        } catch (deleteErr) {
+          console.warn('Failed to delete old image:', deleteErr);
+        }
       }
+
+      // 🆕 Get presigned URL for upload
+      const presignedResponse = await axios.post(
+        'https://somprazquiz.digilateral.com/getPresignedUrlcric',
+        { fileName, fileType }
+      );
+      const presignedUrl = presignedResponse.data.uploadUrl;
+
+      // ☁️ Upload image to S3
+      const response = await fetch(imageUri);
+      const blob = await response.blob();
+
+      const s3Response = await fetch(presignedUrl, {
+        method: 'PUT',
+        body: blob,
+        headers: { 'Content-Type': fileType },
+      });
+
+      if (!s3Response.ok) throw new Error('S3 upload failed');
+
+      // 🔑 Save new key to backend
+      await axios.patch(
+        `http://192.168.1.3:7700/api/addProfileImage/${data.ObjuserId}`,
+        { key: fileName }
+      );
+    } catch (error) {
+      console.error('Upload error:', error);
+      Alert.alert('Error', error.message || 'Failed to upload image');
+    } finally {
+      setUploading(false);
     }
-
-    // 🆕 Get presigned URL for upload
-    const presignedResponse = await axios.post(
-      'https://somprazquiz.digilateral.com/getPresignedUrlcric',
-      { fileName, fileType }
-    );
-    const presignedUrl = presignedResponse.data.uploadUrl;
-
-    // ☁️ Upload image to S3
-    const response = await fetch(imageUri);
-    const blob = await response.blob();
-
-    const s3Response = await fetch(presignedUrl, {
-      method: 'PUT',
-      body: blob,
-      headers: { 'Content-Type': fileType },
-    });
-
-    if (!s3Response.ok) throw new Error('S3 upload failed');
-
-    // 🔑 Save new key to backend
-    await axios.patch(
-      `http://192.168.1.10:7700/api/addProfileImage/${data.ObjuserId}`,
-      { key: fileName }
-    );
-  } catch (error) {
-    console.error('Upload error:', error);
-    Alert.alert('Error', error.message || 'Failed to upload image');
-  } finally {
-    setUploading(false);
-  }
-};
-
+  };
 
   const deleteProfileImage = async () => {
     try {
@@ -815,7 +812,7 @@ const handleImageUpload = async (source) => {
 
       // Get existing image key
       const keyRes = await axios.get(
-        `http://192.168.1.10:7700/api/getProfileImageKey/${data.ObjuserId}`,
+        `http://192.168.1.3:7700/api/getProfileImageKey/${data.ObjuserId}`,
       );
       const existingKey = keyRes?.data?.ProfileKey;
 
@@ -827,7 +824,7 @@ const handleImageUpload = async (source) => {
 
         // Remove from backend
         // await axios.patch(
-        //   `http://192.168.1.10:7700/api/removeProfileImage/${data.ObjuserId}`,
+        //   `http://192.168.1.3:7700/api/removeProfileImage/${data.ObjuserId}`,
         // );
 
         setProfileImage(null);
@@ -845,7 +842,7 @@ const handleImageUpload = async (source) => {
       const data = JSON.parse(userData);
       try {
         const keyRes = await axios.get(
-          `http://192.168.1.10:7700/api/getProfileImageKey/${data.ObjuserId}`,
+          `http://192.168.1.3:7700/api/getProfileImageKey/${data.ObjuserId}`,
         );
 
         if (keyRes?.data?.ProfileKey) {
@@ -980,7 +977,7 @@ const handleImageUpload = async (source) => {
 
 
 return (
-<View style={{ flex: 1 }}>
+<AppLayout>
   <KeyboardAvoidingView
     style={{ flex: 1 }}
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -1487,9 +1484,7 @@ return (
         </TouchableOpacity>
       </View>
       </KeyboardAvoidingView>        
-  {/* Fixed BottomNavigator stays unaffected by keyboard */}
-  <BottomNavigator />
-</View>
+</AppLayout>
 );
 };
 

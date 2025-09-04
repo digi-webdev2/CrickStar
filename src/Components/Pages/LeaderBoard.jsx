@@ -20,14 +20,12 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNFS from 'react-native-fs';
 
-const {width, height} = Dimensions.get('window');
-
 const LeaderBoard = () => {
   const [loading, setLoading] = useState(true);
   const [loadingTabs, setLoadingTabs] = useState(true);
   const [tabData, setTabData] = useState([]);
-  const [activeTopTab, setActiveTopTab] = useState(null);
-  const [activeMiddleTab, setActiveMiddleTab] = useState(null);
+  const [activeTopTab, setActiveTopTab] = useState("");
+  const [activeMiddleTab, setActiveMiddleTab] = useState("");
   const [activeBottomTab, setActiveBottomTab] = useState('All');
 
   const [worldRankData, setWorldRankData] = useState([]);
@@ -42,13 +40,11 @@ const LeaderBoard = () => {
   const [categoryData, setCategoryData] = useState([]);
   const [sixesByCategoryData, setSixesByCategoryData] = useState([]);
   const [foursByCategoryData, setFoursByCategoryData] = useState([]);
-  const [bowlersWicketByCategoryData, setBowlersWicketByCategoryData] =
-    useState([]);
+  const [bowlersWicketByCategoryData, setBowlersWicketByCategoryData] = useState([]);
   const [bowlersAverage, setBowlersAverage] = useState([]);
   const [bowlersEconomy, setBowlersEconomy] = useState([]);
   const [bowlersAverageByCategory, setBowlersAverageByCategory] = useState([]);
   const [bowlersEconomyByCategory, setBowlersEconomyByCategory] = useState([]);
-  const [teamLogo, setTeamLogo] = useState('');
 
   useEffect(() => {
     fetchTabData();
@@ -64,9 +60,9 @@ const LeaderBoard = () => {
   const fetchTabData = async () => {
     try {
       setLoadingTabs(true);
-      const response = await axios.get('http://192.168.1.10:7700/api/getTabs');
+      const response = await axios.get('http://192.168.1.3:7700/api/getTabs');
       const visibleTabs = response.data.data.filter(tab => tab.isVisible);
-      setTabData(visibleTabs.reverse());
+      setTabData(visibleTabs);
 
       if (visibleTabs.length > 0) {
         setActiveTopTab(visibleTabs[0].topTab);
@@ -96,36 +92,36 @@ const LeaderBoard = () => {
         if (activeTopTab === 'Batsman') {
           if (activeMiddleTab === 'Sixes') {
             const res = await axios.get(
-              `http://192.168.1.10:7700/api/sixesByCategory/${activeBottomTab}`,
+              `http://192.168.1.3:7700/api/sixesByCategory/${activeBottomTab}`,
             );
             setSixesByCategoryData(res.data.data);
             // setTeamLogo()
             console.log('sixesByCategoryData', res.data.data);
           } else if (activeMiddleTab === 'Fours') {
             const res = await axios.get(
-              `http://192.168.1.10:7700/api/foursByCategory/${activeBottomTab}`,
+              `http://192.168.1.3:7700/api/foursByCategory/${activeBottomTab}`,
             );
             setFoursByCategoryData(res.data.data);
           } else if (activeMiddleTab === 'Rank') {
             const res = await axios.get(
-              `http://192.168.1.10:7700/api/getPlayerRankingByCategory/${activeBottomTab}`,
+              `http://192.168.1.3:7700/api/getPlayerRankingByCategory/${activeBottomTab}`,
             );
             setCategoryData(res.data.data);
           }
         } else if (activeTopTab === 'Bowler') {
           if (activeMiddleTab === 'Wickets') {
             const res = await axios.get(
-              `http://192.168.1.10:7700/api/bowlersWicketByCategory/${activeBottomTab}`,
+              `http://192.168.1.3:7700/api/bowlersWicketByCategory/${activeBottomTab}`,
             );
             setBowlersWicketByCategoryData(res.data.data);
           } else if (activeMiddleTab === 'Average') {
             const res = await axios.get(
-              `http://192.168.1.10:7700/api/bowlerAvgByCategory/${activeBottomTab}`,
+              `http://192.168.1.3:7700/api/bowlerAvgByCategory/${activeBottomTab}`,
             );
             setBowlersAverageByCategory(res.data.data);
           } else if (activeMiddleTab === 'Economy') {
             const res = await axios.get(
-              `http://192.168.1.10:7700/api/bowlerEconomyByCategory/${activeBottomTab}`,
+              `http://192.168.1.3:7700/api/bowlerEconomyByCategory/${activeBottomTab}`,
             );
 
             setBowlersEconomyByCategory(res.data.data);
@@ -136,34 +132,34 @@ const LeaderBoard = () => {
         if (activeTopTab === 'Batsman') {
           if (activeMiddleTab === 'Rank') {
             const res = await axios.get(
-              'http://192.168.1.10:7700/api/playerRankingByScore',
+              'http://192.168.1.3:7700/api/playerRankingByScore',
             );
             setWorldRankData(res.data.data);
           } else if (activeMiddleTab === 'Sixes') {
             const res = await axios.get(
-              'http://192.168.1.10:7700/api/mostSixHitByPlayer',
+              'http://192.168.1.3:7700/api/mostSixHitByPlayer',
             );
             setMostSixesData(res.data.data);
           } else if (activeMiddleTab === 'Fours') {
             const res = await axios.get(
-              'http://192.168.1.10:7700/api/mostFoursByPlayer',
+              'http://192.168.1.3:7700/api/mostFoursByPlayer',
             );
             setMostFoursData(res.data.data);
           }
         } else if (activeTopTab === 'Bowler') {
           if (activeMiddleTab === 'Wickets') {
             const res = await axios.get(
-              'http://192.168.1.10:7700/api/mostWicketByUser',
+              'http://192.168.1.3:7700/api/mostWicketByUser',
             );
             setMostWicketsData(res.data.data);
           } else if (activeMiddleTab === 'Average') {
             const res = await axios.get(
-              `http://192.168.1.10:7700/api/bowlersAvg`,
+              `http://192.168.1.3:7700/api/bowlersAvg`,
             );
             setBowlersAverage(res.data.data);
           } else if (activeMiddleTab === 'Economy') {
             const res = await axios.get(
-              'http://192.168.1.10:7700/api/bowlerEconomy',
+              'http://192.168.1.3:7700/api/bowlerEconomy',
             );
             setBowlersEconomy(res.data.data);
           }
@@ -216,7 +212,7 @@ const LeaderBoard = () => {
     try {
       setLoadingUserDetails(true);
       const response = await axios.get(
-        `http://192.168.1.10:7700/api/getProfileUser/${userId}`,
+        `http://192.168.1.3:7700/api/getProfileUser/${userId}`,
       );
       setUserDetails(response.data);
     } catch (error) {
@@ -454,13 +450,6 @@ const LeaderBoard = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <BackButton style={styles.backButton} />
-
-      <View style={styles.header}>
-        <Text allowFontScaling={false} style={styles.headerTitle}>
-          LEADERBOARD
-        </Text>
-      </View>
 
       {/* Compact Tab Section */}
       <View style={styles.tabSection}>

@@ -45,7 +45,7 @@ const MatchAnimationModal = ({visible, onClose, opponent}) => {
 
       // Get user profile image
       const userKeyRes = await axios.get(
-        `http://192.168.1.10:7700/api/getProfileImageKey/${data.ObjuserId}`,
+        `http://192.168.1.3:7700/api/getProfileImageKey/${data.ObjuserId}`,
       );
       if (userKeyRes?.data?.ProfileKey) {
         const userImageRes = await axios.get(

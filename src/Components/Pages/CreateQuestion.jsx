@@ -17,6 +17,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {Picker} from '@react-native-picker/picker';
 import BottomNavigator from '../Navigator/BottomNavigator';
+import AppLayout from '../Layouts/AppLayout';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CheckBox from '@react-native-community/checkbox';
@@ -24,7 +25,6 @@ import BackButton from './BackButton';
 import CustomPicker from '../CustomPicker/CustomPicker';
 import * as ImagePicker from 'react-native-image-picker';
 import Video from 'react-native-video';
-import DocumentPicker from 'react-native-document-picker';
 
 const {width, height} = Dimensions.get('window');
 
@@ -190,7 +190,7 @@ const CreateQuestionScreen = () => {
         setIsLoadingQuestions(true);
         try {
           const response = await axios.get(
-            'http://192.168.1.10:7700/api/fetchAllQuestions',
+            'http://192.168.1.3:7700/api/fetchAllQuestions',
           );
           console.log('fetched questions', response.data);
           setAllQuestions(response.data);
@@ -269,7 +269,7 @@ const CreateQuestionScreen = () => {
       );
 
       const response = await axios.post(
-        `http://192.168.1.10:7700/api/addSixQuestionsByUser/${data.ObjuserId}`,
+        `http://192.168.1.3:7700/api/addSixQuestionsByUser/${data.ObjuserId}`,
         {
           questions: selectedQuestionsData,
         },
@@ -329,7 +329,7 @@ const CreateQuestionScreen = () => {
         });
 
         const uploadResponse = await axios.post(
-          'http://192.168.1.10:7700/api/upload-question-media',
+          'http://192.168.1.3:7700/api/upload-question-media',
           formData,
           {headers: {'Content-Type': 'multipart/form-data'}},
         );
@@ -378,7 +378,7 @@ const CreateQuestionScreen = () => {
       // If we've reached 6 questions, submit them all
       if (newQuestions.length === 6) {
         const response = await axios.post(
-          `http://192.168.1.10:7700/api/addSixQuestionsByUser/${data.ObjuserId}`,
+          `http://192.168.1.3:7700/api/addSixQuestionsByUser/${data.ObjuserId}`,
           {
             questions: newQuestions,
           },
@@ -525,12 +525,8 @@ const CreateQuestionScreen = () => {
   };
 
   return (
-    <View style={{flex: 1}}>
-      <BackButton style={styles.backButton} />
+    <AppLayout>
       <View style={styles.container}>
-        <Text allowFontScaling={false} style={styles.header}>
-          Create New Question
-        </Text>
 
         <View style={styles.optionsContainer}>
           <TouchableOpacity
@@ -1722,8 +1718,7 @@ const CreateQuestionScreen = () => {
           </View>
         </Modal>
       </View>
-      <BottomNavigator />
-    </View>
+    </AppLayout>
   );
 };
 

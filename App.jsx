@@ -1,4 +1,4 @@
-import { View, Text, Alert, Platform, Linking } from 'react-native';
+import { TouchableOpacity, Text, Alert, Platform, Linking } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer } from '@react-navigation/native';
@@ -14,11 +14,12 @@ import DownloadAssetsScreen from './src/Components/Pages/DownloadAssetsScreen';
 import LiveMatches from './src/Components/Pages/LiveMatches';
 import { LiveMatchProvider } from './src/Utility/LiveMatchContext';
 import { OnlineStatusProvider } from './src/Utility/OnlineStatusContext';
-import Test from './src/Components/Pages/Test';
+// import Test from './src/Components/Pages/Test';
 import OnlinePanel from './src/Components/OnlinePanel/OnlinePanel';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import NotificationManager from './src/Utility/NotificationManager';
+import Icon from 'react-native-vector-icons/MaterialIcons';
 
 // Modular Firebase imports
 import {
@@ -98,7 +99,7 @@ const App = () => {
       const user = JSON.parse(userData);
       const userId = user.ObjuserId || user._id;
       if (userId) {
-        await axios.post('http://192.168.1.10:7700/api/updateFCMToken', {
+        await axios.post('http://192.168.1.3:7700/api/updateFCMToken', {
           userId,
           fcmToken: token,
           deviceInfo: { platform: Platform.OS, version: Platform.Version },
@@ -122,15 +123,82 @@ const App = () => {
     <OnlineStatusProvider>
       <LiveMatchProvider>
         <NavigationContainer>
-          <Stack.Navigator initialRouteName='LandingPage' screenOptions={{ headerShown: false }}>
+          <Stack.Navigator initialRouteName='LandingPage' screenOptions={{ headerShown: false, animation: 'none' }}>
             <Stack.Screen name='LandingPage' component={LandingPage}/>
             <Stack.Screen name='Login' component={Login}/>
             <Stack.Screen name='Home' component={Home}/>
             <Stack.Screen name='QuizCategory' component={QuizCategory}/>
-            <Stack.Screen name='CreateQuestion' component={CreateQuestion}/>
+            <Stack.Screen 
+              name='CreateQuestion' 
+              component={CreateQuestion}
+              options={({ navigation }) => ({
+                headerShown: true,
+                title: 'CREATE NEW QUESTION',
+                headerStyle: {
+                  backgroundColor: '#00346fff',
+                },
+                headerTintColor: '#fff',
+                headerTitleStyle: {
+                  fontWeight: 'bold',
+                  fontSize: 17,
+                },
+                headerTitleAlign: 'center',
+                headerLeft: () => (
+                  <TouchableOpacity 
+                    onPress={() => navigation.navigate('QuizCategory')}
+                    style={{
+                      backgroundColor: '#1A2E6E', // Background color for icon
+                      width: 35,
+                      height: 35,
+                      borderRadius: 20,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Icon name="arrow-back" size={24} color="#fff" />
+                  </TouchableOpacity>
+                ),
+              })}
+            />
+            <Stack.Screen 
+              name='LeaderBoard' 
+              component={LeaderBoard}
+              options={({ navigation }) => ({
+                headerShown: true,
+                headerTitle: () => (
+                  <Text style={{
+                    color: '#eaff05ff',
+                    fontWeight: 'bold',
+                    fontSize: 18,
+                    letterSpacing: 2, // This will work in a custom component
+                  }}>
+                    LEADERBOARD
+                  </Text>
+                ),
+                headerStyle: {
+                  backgroundColor: '#1A2E6E',
+                },
+                headerTintColor: '#fff',
+                headerTitleAlign: 'center',
+                headerLeft: () => (
+                  <TouchableOpacity 
+                    onPress={() => navigation.navigate('QuizCategory')}
+                    style={{
+                      backgroundColor: '#1A2E6E', // Background color for icon
+                      width: 35,
+                      height: 35,
+                      borderRadius: 20,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Icon name="arrow-back" size={24} color="#fff" />
+                  </TouchableOpacity>
+                ),
+              })}
+            />
             <Stack.Screen name='GamePage' component={GamePage}/>
             <Stack.Screen name='Profile' component={Profile}/>
-            <Stack.Screen name='LeaderBoard' component={LeaderBoard}/>
             <Stack.Screen name='DownloadAssets' component={DownloadAssetsScreen}/>
             <Stack.Screen name='LiveMatch' component={LiveMatches}/>
             <Stack.Screen name='OnlinePanel' component={OnlinePanel}/>

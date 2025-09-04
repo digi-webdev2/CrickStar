@@ -53,7 +53,7 @@ useEffect(() => {
   const handleEndLiveMatch = async() =>{
        
     try {
-      const response = await axios.patch(`http://192.168.1.10:7700/api/endLiveMatch`,{
+      const response = await axios.patch(`http://192.168.1.3:7700/api/endLiveMatch`,{
         matchId: matchId,
       });
 
@@ -80,7 +80,7 @@ useEffect(() => {
   return (
     <>
       <TouchableOpacity 
-        style={[styles.button, style]}
+        style={[styles.button]}
         onPress={handleBackPress}
       >
         <Icon name="arrow-back" size={iconSize} color={iconColor} />

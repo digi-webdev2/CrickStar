@@ -2,7 +2,6 @@ import React, {useEffect, useState} from 'react';
 import {View, TouchableOpacity, Text, StyleSheet} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {useNavigation, useRoute} from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLiveMatches } from '../../Utility/LiveMatchContext';
 
 const BottomNavigator = () => {
@@ -12,7 +11,6 @@ const BottomNavigator = () => {
   const { liveMatchList } = useLiveMatches(); // Use the context
 
   const matchCount = liveMatchList?.length || 0;
-  console.log('Match Count from Context:', matchCount);
 
   // Update active tab based on current route
   useEffect(() => {
@@ -35,13 +33,19 @@ const BottomNavigator = () => {
     }
   }, [route]);
 
+  const navigateToTabAlternative = (screenName) => {
+    // This replaces the current screen instead of pushing a new one
+    navigation.replace(screenName);
+  };
+
   return (
     <View style={styles.container}>
       {/* Home Tab */}
       <TouchableOpacity
         style={[styles.tab, activeTab === 'home' && styles.activeTab]}
         onPress={() => {
-          navigation.navigate('QuizCategory');
+          // navigation.navigate('QuizCategory');
+          navigateToTabAlternative('QuizCategory');
         }}>
         <Icon
           name="home"
@@ -62,7 +66,8 @@ const BottomNavigator = () => {
       <TouchableOpacity
         style={[styles.tab, activeTab === 'create' && styles.activeTab]}
         onPress={() => {
-          navigation.navigate('CreateQuestion');
+          // navigation.navigate('CreateQuestion');
+          navigateToTabAlternative('CreateQuestion');
         }}>
         <Icon
           name="add-circle"
@@ -83,7 +88,8 @@ const BottomNavigator = () => {
       <TouchableOpacity
         style={[styles.tab, activeTab === 'ranking' && styles.activeTab]}
         onPress={() => {
-          navigation.navigate('LeaderBoard');
+          // navigation.navigate('LeaderBoard');
+          navigateToTabAlternative('LeaderBoard');
         }}>
         <Icon
           name="leaderboard"
@@ -104,7 +110,8 @@ const BottomNavigator = () => {
       <TouchableOpacity
         style={[styles.tab, activeTab === 'liveMatch' && styles.activeTab]}
         onPress={() => {
-          navigation.navigate('LiveMatch');
+          // navigation.navigate('LiveMatch');
+          navigateToTabAlternative('LiveMatch');
         }}>
         <View style={styles.iconContainer}>
           <Icon
@@ -139,14 +146,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
+    gap: 10,
     backgroundColor: '#4A399F',
     paddingVertical: 10,
+    paddingHorizontal: 10,
     borderTopWidth: 1,
     borderTopColor: '#FFFFFF30',
   },
   tab: {
+    flex:1,
     alignItems: 'center',
-    padding: 8,
+    padding: 4,
     borderRadius: 8,
   },
   activeTab: {

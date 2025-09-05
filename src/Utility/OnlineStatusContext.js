@@ -14,7 +14,7 @@ const createSocket = () => {
     socket.disconnect();
   }
   
-  socket = io('http://192.168.1.3:7700', {
+  socket = io('http://192.168.1.5:7700', {
     transports: ['websocket'],
     reconnection: true,
     reconnectionAttempts: 10,
@@ -75,7 +75,7 @@ export const OnlineStatusProvider = ({ children }) => {
 
   const getUserData = async (userId) => {
     try {
-      const response = await axios.get(`http://192.168.1.3:7700/api/getUserAllData/${userId}`);
+      const response = await axios.get(`http://192.168.1.5:7700/api/getUserAllData/${userId}`);
       console.log("Fresh user data fetched:", response.data);
       return response.data;
     } catch (error) {
@@ -87,7 +87,7 @@ export const OnlineStatusProvider = ({ children }) => {
   // Set user online in database
   const setUserOnlineInDB = useCallback(async (userId, userData) => {
     try {
-      await axios.post('http://192.168.1.3:7700/api/setUserOnline', {
+      await axios.post('http://192.168.1.5:7700/api/setUserOnline', {
         userId,
         userData,
         status: 'online'
@@ -102,7 +102,7 @@ export const OnlineStatusProvider = ({ children }) => {
   // Set user offline in database
   const setUserOfflineInDB = useCallback(async (userId) => {
     try {
-      await axios.post('http://192.168.1.3:7700/api/setUserOffline', {
+      await axios.post('http://192.168.1.5:7700/api/setUserOffline', {
         userId,
         status: 'offline'
       });
@@ -365,7 +365,7 @@ export const OnlineStatusProvider = ({ children }) => {
   const fetchOnlineUsers = useCallback(async () => {
     try {
       console.log('Fetching online users from API...');
-      const response = await axios.get('http://192.168.1.3:7700/api/getUserOnline');
+      const response = await axios.get('http://192.168.1.5:7700/api/getUserOnline');
       console.log("API returned online users count:", response.data.users?.length || 0);
       
       // Always update from API call

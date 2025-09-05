@@ -124,7 +124,7 @@ const QuizCategory = () => {
     const getAllQuiz = async () => {
       try {
         const response = await axios.get(
-          `http://192.168.1.3:7700/api/getAllCategories`,
+          `http://192.168.1.5:7700/api/getAllCategories`,
         );
         console.log("quiz categoriessssss", response.data)
         if (response) {
@@ -141,7 +141,7 @@ const QuizCategory = () => {
     const fetchAllUsers = async () => {
       try {
         const response = await axios.get(
-          `http://192.168.1.3:7700/api/getAllUsers`,
+          `http://192.168.1.5:7700/api/getAllUsers`,
         );
         if (response) {
           setAllUsers(response.data);
@@ -164,7 +164,7 @@ const QuizCategory = () => {
         const data = JSON.parse(userData);
 
         const response = await axios.get(
-          `http://192.168.1.3:7700/api/recentMatchesByPlayer/${data.ObjuserId}`,
+          `http://192.168.1.5:7700/api/recentMatchesByPlayer/${data.ObjuserId}`,
         );
 
         if (response) {
@@ -186,7 +186,7 @@ const QuizCategory = () => {
         const data = JSON.parse(userData);
 
         const response = await axios.get(
-          `http://192.168.1.3:7700/api/checkUserAddQuestions/${data.ObjuserId}`,
+          `http://192.168.1.5:7700/api/checkUserAddQuestions/${data.ObjuserId}`,
         );
 
         console.log('isQuestionAvailable repsonse', response.data.status);
@@ -208,8 +208,8 @@ const QuizCategory = () => {
       try {
         // Call both APIs in parallel
         const [wicketRes, scoreRes] = await Promise.all([
-          axios.get(`http://192.168.1.3:7700/api/mostWicketByUser`),
-          axios.get(`http://192.168.1.3:7700/api/playerRankingByScore`),
+          axios.get(`http://192.168.1.5:7700/api/mostWicketByUser`),
+          axios.get(`http://192.168.1.5:7700/api/playerRankingByScore`),
         ]);
 
         if (wicketRes?.data?.data) {
@@ -240,7 +240,7 @@ const QuizCategory = () => {
       console.log('batsman name', data.TeamName);
 
       const response = await axios.post(
-        `http://192.168.1.3:7700/api/createLiveRoom`,
+        `http://192.168.1.5:7700/api/createLiveRoom`,
         {
           batsman: {
             name: data.Name,
@@ -758,7 +758,7 @@ const QuizCategory = () => {
 
       // 🔄 Delete old image from S3 if exists
       const keyRes = await axios.get(
-        `http://192.168.1.3:7700/api/getProfileImageKey/${data.ObjuserId}`
+        `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`
       );
       const existingKey = keyRes?.data?.ProfileKey;
 
@@ -794,7 +794,7 @@ const QuizCategory = () => {
 
       // 🔑 Save new key to backend
       await axios.patch(
-        `http://192.168.1.3:7700/api/addProfileImage/${data.ObjuserId}`,
+        `http://192.168.1.5:7700/api/addProfileImage/${data.ObjuserId}`,
         { key: fileName }
       );
     } catch (error) {
@@ -812,7 +812,7 @@ const QuizCategory = () => {
 
       // Get existing image key
       const keyRes = await axios.get(
-        `http://192.168.1.3:7700/api/getProfileImageKey/${data.ObjuserId}`,
+        `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`,
       );
       const existingKey = keyRes?.data?.ProfileKey;
 
@@ -824,7 +824,7 @@ const QuizCategory = () => {
 
         // Remove from backend
         // await axios.patch(
-        //   `http://192.168.1.3:7700/api/removeProfileImage/${data.ObjuserId}`,
+        //   `http://192.168.1.5:7700/api/removeProfileImage/${data.ObjuserId}`,
         // );
 
         setProfileImage(null);
@@ -842,7 +842,7 @@ const QuizCategory = () => {
       const data = JSON.parse(userData);
       try {
         const keyRes = await axios.get(
-          `http://192.168.1.3:7700/api/getProfileImageKey/${data.ObjuserId}`,
+          `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`,
         );
 
         if (keyRes?.data?.ProfileKey) {

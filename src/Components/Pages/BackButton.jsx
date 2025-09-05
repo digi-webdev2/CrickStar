@@ -53,7 +53,7 @@ useEffect(() => {
   const handleEndLiveMatch = async() =>{
        
     try {
-      const response = await axios.patch(`http://192.168.1.3:7700/api/endLiveMatch`,{
+      const response = await axios.patch(`http://192.168.1.5:7700/api/endLiveMatch`,{
         matchId: matchId,
       });
 

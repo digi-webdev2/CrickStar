@@ -99,7 +99,7 @@ const App = () => {
       const user = JSON.parse(userData);
       const userId = user.ObjuserId || user._id;
       if (userId) {
-        await axios.post('http://192.168.1.3:7700/api/updateFCMToken', {
+        await axios.post('http://192.168.1.5:7700/api/updateFCMToken', {
           userId,
           fcmToken: token,
           deviceInfo: { platform: Platform.OS, version: Platform.Version },
@@ -133,15 +133,20 @@ const App = () => {
               component={CreateQuestion}
               options={({ navigation }) => ({
                 headerShown: true,
-                title: 'CREATE NEW QUESTION',
+                headerTitle: () => (
+                  <Text style={{
+                    color: '#ff7f1dff',
+                    fontWeight: 'bold',
+                    fontSize: 18,
+                    letterSpacing: 2, // This will work in a custom component
+                  }}>
+                    CREATE QUESTIONS
+                  </Text>
+                ),
                 headerStyle: {
                   backgroundColor: '#00346fff',
                 },
                 headerTintColor: '#fff',
-                headerTitleStyle: {
-                  fontWeight: 'bold',
-                  fontSize: 17,
-                },
                 headerTitleAlign: 'center',
                 headerLeft: () => (
                   <TouchableOpacity 

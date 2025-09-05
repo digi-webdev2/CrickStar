@@ -113,7 +113,7 @@ const QuizGame = ({route}) => {
   const isDotRef = useRef(false);
   const scrollViewRef = useRef();
   const wicketUpdatedRef = useRef(false);
-  const socket = io('http://192.168.1.3:7700');
+  const socket = io('http://192.168.1.5:7700');
   const bowlingSpeeds = [126, 132, 140, 138, 128, 134, 136, 144, 131, 129];
   const [randomSpeed, setRandomSpeed] = useState(null);
   useEffect(() => {
@@ -403,7 +403,7 @@ const QuizGame = ({route}) => {
       console.log('questionss22', questions[0]?.category);
 
       const response = await axios.patch(
-        `http://192.168.1.3:7700/api/addWicketCount/${currentOpponent._id}`,
+        `http://192.168.1.5:7700/api/addWicketCount/${currentOpponent._id}`,
         {
           totalRunGiven: totalRunGiven.toString(),
           totalOverBowled: sesstionCount,
@@ -463,7 +463,7 @@ const QuizGame = ({route}) => {
   const fetchUsers = async () => {
     try {
       const response = await axios.get(
-        'http://192.168.1.3:7700/api/getAllUsers',
+        'http://192.168.1.5:7700/api/getAllUsers',
       );
       setUsersList(response.data);
       console.log('Fetched users from:', response.data);
@@ -545,7 +545,7 @@ const QuizGame = ({route}) => {
           const gameData = finalCompletedGames[i];
           try {
             await axios.patch(
-              `http://192.168.1.3:7700/api/addScoreUser/${ObjuserId}`,
+              `http://192.168.1.5:7700/api/addScoreUser/${ObjuserId}`,
               gameData,
             );
           } catch (err) {
@@ -584,7 +584,7 @@ const QuizGame = ({route}) => {
       }
 
       await axios.patch(
-        `http://192.168.1.3:7700/api/perOverUpdation/${currentOpponent._id}`,
+        `http://192.168.1.5:7700/api/perOverUpdation/${currentOpponent._id}`,
         payload,
       );
     } catch (error) {
@@ -639,7 +639,7 @@ const QuizGame = ({route}) => {
   const wicketCountPerQuestion = async () => {
     try {
       const response = await axios.post(
-        `http://192.168.1.3:7700/api/wicketCountPerQuestion`,
+        `http://192.168.1.5:7700/api/wicketCountPerQuestion`,
         {
           questionId: currentQuestions[currentQuestionIndex]._id,
           bowlerId: currentOpponent._id,
@@ -657,7 +657,7 @@ const QuizGame = ({route}) => {
     console.log('agla player', selectedUser);
     try {
       const response = await axios.patch(
-        `http://192.168.1.3:7700/api/newInnings`,
+        `http://192.168.1.5:7700/api/newInnings`,
         {
           nextBowler: selectedUser,
           matchId: matchId,
@@ -737,7 +737,7 @@ const QuizGame = ({route}) => {
       }
       console.log('curr ques', currentQuestions[currentQuestionIndex]);
       const response = await axios.post(
-        `http://192.168.1.3:7700/api/reportQuestionByUser/${currentQuestions[currentQuestionIndex]?._id}`,
+        `http://192.168.1.5:7700/api/reportQuestionByUser/${currentQuestions[currentQuestionIndex]?._id}`,
         {
           Query: reportText,
         },
@@ -760,7 +760,7 @@ const QuizGame = ({route}) => {
   const handleEndLiveMatch = async () => {
     try {
       const response = await axios.patch(
-        `http://192.168.1.3:7700/api/endLiveMatch`,
+        `http://192.168.1.5:7700/api/endLiveMatch`,
         {
           matchId: matchId,
         },
@@ -783,7 +783,7 @@ const QuizGame = ({route}) => {
         // 1. Logged-in user's image
         let userProfileUrl = null;
         const keyRes = await axios.get(
-          `http://192.168.1.3:7700/api/getProfileImageKey/${data.ObjuserId}`,
+          `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`,
         );
         if (keyRes?.data?.ProfileKey) {
           const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
@@ -1237,7 +1237,7 @@ const QuizGame = ({route}) => {
   const getMediaUrl = mediaUrl => {
     if (!mediaUrl) return null;
     console.log("media url", mediaUrl);
-    return `http://192.168.1.3:7700/uploads/${mediaUrl}`;
+    return `http://192.168.1.5:7700/uploads/${mediaUrl}`;
   };
 
   const renderQuestionMedia = () => {

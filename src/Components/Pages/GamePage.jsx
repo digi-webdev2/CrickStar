@@ -786,7 +786,8 @@ const QuizGame = ({route}) => {
           `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`,
         );
         if (keyRes?.data?.ProfileKey) {
-          const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
+          // const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
+          const imageAPI = "";
           const imageRes = await axios.get(imageAPI);
           userProfileUrl = imageRes?.data?.downloadUrl?.url || null;
         }
@@ -794,7 +795,8 @@ const QuizGame = ({route}) => {
         // 2. Opponent's image
         let opponentProfileUrl = null;
         if (currentOpponent?.profileImgKey) {
-          const oppImageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${currentOpponent.profileImgKey}`;
+          // const oppImageAPI =  `https://somprazquiz.digilateral.com/downloadObjectcric/${currentOpponent.profileImgKey}`;
+          const oppImageAPI = "";
           const oppImageRes = await axios.get(oppImageAPI);
           opponentProfileUrl = oppImageRes?.data?.downloadUrl?.url || null;
         }

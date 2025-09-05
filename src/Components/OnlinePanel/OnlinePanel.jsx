@@ -1,12 +1,11 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, Modal, TextInput, StyleSheet, ActivityIndicator, Animated, Alert } from 'react-native';
+import { View, Text, Image, TouchableOpacity, ScrollView, Modal, TextInput, StyleSheet, Animated, Alert } from 'react-native';
 import { useOnlineStatus } from "../../Utility/OnlineStatusContext";
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from 'react-native-linear-gradient';
 import NotificationManager from '../../Utility/NotificationManager';
-import { useFocusEffect } from '@react-navigation/native';
 
 export default function OnlinePanel() {
     const navigation = useNavigation();
@@ -170,7 +169,7 @@ export default function OnlinePanel() {
             
             try {
                 // Fetch fresh data for both users
-                const [challengerData, acceptorData] = await Promise.all([
+                const [challengerData] = await Promise.all([
                     getUserData(currentUser._id),
                     getUserData(data.acceptedBy._id || data.acceptedBy.userId)
                 ]);

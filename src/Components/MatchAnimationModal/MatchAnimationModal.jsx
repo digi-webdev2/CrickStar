@@ -49,7 +49,7 @@ const MatchAnimationModal = ({visible, onClose, opponent}) => {
       );
       if (userKeyRes?.data?.ProfileKey) {
         const userImageRes = await axios.get(
-          `https://somprazquiz.digilateral.com/downloadObjectcric/${userKeyRes.data.ProfileKey}`,
+           // `https://somprazquiz.digilateral.com/downloadObjectcric/${userKeyRes.data.ProfileKey}`,
         );
         setUserProfile(userImageRes?.data?.downloadUrl?.url);
         setMyName(data.Name);
@@ -58,7 +58,7 @@ const MatchAnimationModal = ({visible, onClose, opponent}) => {
       // Get opponent profile image
       if (opponent?.profileImgKey) {
         const oppImageRes = await axios.get(
-          `https://somprazquiz.digilateral.com/downloadObjectcric/${opponent.profileImgKey}`,
+           // `https://somprazquiz.digilateral.com/downloadObjectcric/${opponent.profileImgKey}`,
         );
         setOpponentProfile(oppImageRes?.data?.downloadUrl?.url);
       }

@@ -7,14 +7,12 @@ import {
   FlatList,
   Image,
   ActivityIndicator,
-  Dimensions,
   TouchableOpacity,
   SafeAreaView,
   Modal,
   Platform,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import BackButton from './BackButton';
 import BottomNavigator from '../Navigator/BottomNavigator';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -45,10 +43,15 @@ const LeaderBoard = () => {
   const [bowlersEconomy, setBowlersEconomy] = useState([]);
   const [bowlersAverageByCategory, setBowlersAverageByCategory] = useState([]);
   const [bowlersEconomyByCategory, setBowlersEconomyByCategory] = useState([]);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   useEffect(() => {
-    fetchTabData();
-    getUserData();
+    const loadInitial = async () => {
+      await fetchTabData();
+      await getUserData();
+      setInitialLoading(false);
+    };
+    loadInitial();
   }, []);
 
   useEffect(() => {
@@ -83,7 +86,8 @@ const LeaderBoard = () => {
 
   const fetchAllLeaderboardData = async () => {
     try {
-      setLoading(true);
+      // Remove this line so spinner doesn't show on every tab change
+      // setLoading(true);
 
       if (!activeTopTab || !activeMiddleTab) return;
 
@@ -194,7 +198,8 @@ const LeaderBoard = () => {
     for (const player of players) {
       if (player.profileImgKey && !profileUrls[player._id]) {
         try {
-          const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${player.profileImgKey}`;
+          // const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${player.profileImgKey}`;
+          const imageAPI =  "";
           const imageRes = await axios.get(imageAPI);
           const signedUrl = imageRes?.data?.downloadUrl?.url;
           if (signedUrl) {
@@ -411,7 +416,8 @@ const LeaderBoard = () => {
   };
 
   const renderContent = () => {
-    if (loadingTabs || !activeTopTab || !activeMiddleTab) {
+    // Only show spinner on initial load or when tabs are loading
+    if (initialLoading || loadingTabs || !activeTopTab || !activeMiddleTab) {
       return (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#FFD700" />
@@ -419,13 +425,14 @@ const LeaderBoard = () => {
       );
     }
 
-    if (loading) {
-      return (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#FFD700" />
-        </View>
-      );
-    }
+    // Remove this block so spinner doesn't show on every tab change
+    // if (loading) {
+    //   return (
+    //     <View style={styles.loadingContainer}>
+    //       <ActivityIndicator size="large" color="#FFD700" />
+    //     </View>
+    //   );
+    // }
 
     const data = getCurrentData();
     const reorderedData = reorderDataWithUserFirst(data);

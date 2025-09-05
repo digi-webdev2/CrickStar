@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: '#4A399F',
-    paddingVertical: 10,
+    paddingVertical: 5,
     paddingHorizontal: 10,
     borderTopWidth: 1,
     borderTopColor: '#FFFFFF30',
@@ -165,7 +165,6 @@ const styles = StyleSheet.create({
   tabText: {
     color: '#FFFFFF',
     fontSize: 12,
-    marginTop: 4,
   },
   activeTabText: {
     color: '#FFD700',

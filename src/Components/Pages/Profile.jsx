@@ -114,8 +114,8 @@ const Profile = () => {
         );
 
         if (keyRes?.data?.ProfileKey) {
-          const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
-
+          // const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
+          const imageAPI =  "";
           const imageRes = await axios.get(imageAPI);
 
           const signedUrl = imageRes?.data?.downloadUrl?.url;

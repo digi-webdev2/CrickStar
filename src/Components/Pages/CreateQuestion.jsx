@@ -525,7 +525,7 @@ const CreateQuestionScreen = () => {
   };
 
   return (
-    <AppLayout>
+    <View style={{flex: 1}}>
       <View style={styles.container}>
 
         <View style={styles.optionsContainer}>
@@ -1718,7 +1718,8 @@ const CreateQuestionScreen = () => {
           </View>
         </Modal>
       </View>
-    </AppLayout>
+      <BottomNavigator/>
+    </View>
   );
 };
 

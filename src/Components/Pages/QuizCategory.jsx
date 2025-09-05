@@ -21,7 +21,7 @@ import React, {useEffect, useState, useRef} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import axios from 'axios';
-import AppLayout from '../Layouts/AppLayout';
+import BottomNavigator from '../Navigator/BottomNavigator';
 import {useNavigation} from '@react-navigation/native';
 import uuid from 'react-native-uuid';
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
@@ -707,103 +707,106 @@ const QuizCategory = () => {
     return true;
   };
 
-  const handleImageUpload = async (source) => {
-    try {
-      const userData = await AsyncStorage.getItem('userData');
-      const data = JSON.parse(userData);
 
-      setUploading(true);
 
-      if (source === 'camera') {
-        const hasPermission = await requestCameraPermission();
-        if (!hasPermission) {
-          Alert.alert(
-            'Permission Denied',
-            'Camera permission is required to take a photo.'
-          );
-          setUploading(false);
-          return;
-        }
-      }
+const handleImageUpload = async (source) => {
+  try {
+    const userData = await AsyncStorage.getItem('userData');
+    const data = JSON.parse(userData);
 
-      let result;
-      if (source === 'camera') {
-        result = await launchCamera({ mediaType: 'photo', quality: 0.8 });
-      } else {
-        result = await launchImageLibrary({ mediaType: 'photo', quality: 0.8 });
-      }
+    setUploading(true);
 
-      if (
-        result?.didCancel ||
-        !result.assets ||
-        !Array.isArray(result.assets) ||
-        result.assets.length === 0
-      ) {
-        console.warn('Image selection canceled or failed:', result);
+    if (source === 'camera') {
+      const hasPermission = await requestCameraPermission();
+      if (!hasPermission) {
+        Alert.alert(
+          'Permission Denied',
+          'Camera permission is required to take a photo.'
+        );
         setUploading(false);
         return;
       }
-
-      const imageUri = result.assets[0].uri;
-      const fileType = result.assets[0].type || 'image/jpeg';
-      const fileName = `${uuid.v4()}.${fileType.split('/')[1] || 'jpg'}`;
-
-      // 🔄 Save a local copy in app's document directory
-      const localPath = `${RNFS.DocumentDirectoryPath}/${fileName}`;
-      await RNFS.copyFile(imageUri, localPath);
-
-      // 👉 Save local path to AsyncStorage so profile can load instantly
-      await AsyncStorage.setItem('profileImage', `file://${localPath}`);
-      setProfileImage(`file://${localPath}`);
-
-      // 🔄 Delete old image from S3 if exists
-      const keyRes = await axios.get(
-        `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`
-      );
-      const existingKey = keyRes?.data?.ProfileKey;
-
-      if (existingKey) {
-        try {
-          await axios.delete(
-            `https://somprazquiz.digilateral.com/deleteObjectcric`,
-            { params: { fileName: existingKey } }
-          );
-        } catch (deleteErr) {
-          console.warn('Failed to delete old image:', deleteErr);
-        }
-      }
-
-      // 🆕 Get presigned URL for upload
-      const presignedResponse = await axios.post(
-        'https://somprazquiz.digilateral.com/getPresignedUrlcric',
-        { fileName, fileType }
-      );
-      const presignedUrl = presignedResponse.data.uploadUrl;
-
-      // ☁️ Upload image to S3
-      const response = await fetch(imageUri);
-      const blob = await response.blob();
-
-      const s3Response = await fetch(presignedUrl, {
-        method: 'PUT',
-        body: blob,
-        headers: { 'Content-Type': fileType },
-      });
-
-      if (!s3Response.ok) throw new Error('S3 upload failed');
-
-      // 🔑 Save new key to backend
-      await axios.patch(
-        `http://192.168.1.5:7700/api/addProfileImage/${data.ObjuserId}`,
-        { key: fileName }
-      );
-    } catch (error) {
-      console.error('Upload error:', error);
-      Alert.alert('Error', error.message || 'Failed to upload image');
-    } finally {
-      setUploading(false);
     }
-  };
+
+    let result;
+    if (source === 'camera') {
+      result = await launchCamera({ mediaType: 'photo', quality: 0.8 });
+    } else {
+      result = await launchImageLibrary({ mediaType: 'photo', quality: 0.8 });
+    }
+
+    if (
+      result?.didCancel ||
+      !result.assets ||
+      !Array.isArray(result.assets) ||
+      result.assets.length === 0
+    ) {
+      console.warn('Image selection canceled or failed:', result);
+      setUploading(false);
+      return;
+    }
+
+    const imageUri = result.assets[0].uri;
+    const fileType = result.assets[0].type || 'image/jpeg';
+    const fileName = `${uuid.v4()}.${fileType.split('/')[1] || 'jpg'}`;
+
+    // 🔄 Save a local copy in app's document directory
+    const localPath = `${RNFS.DocumentDirectoryPath}/${fileName}`;
+    await RNFS.copyFile(imageUri, localPath);
+
+    // 👉 Save local path to AsyncStorage so profile can load instantly
+    await AsyncStorage.setItem('profileImage', `file://${localPath}`);
+    setProfileImage(`file://${localPath}`);
+
+    // 🔄 Delete old image from S3 if exists
+    const keyRes = await axios.get(
+      `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`
+    );
+    const existingKey = keyRes?.data?.ProfileKey;
+
+    if (existingKey) {
+      try {
+        await axios.delete(
+          `https://somprazquiz.digilateral.com/deleteObjectcric`,
+          { params: { fileName: existingKey } }
+        );
+      } catch (deleteErr) {
+        console.warn('Failed to delete old image:', deleteErr);
+      }
+    }
+
+    // 🆕 Get presigned URL for upload
+    const presignedResponse = await axios.post(
+      'https://somprazquiz.digilateral.com/getPresignedUrlcric',
+      { fileName, fileType }
+    );
+    const presignedUrl = presignedResponse.data.uploadUrl;
+
+    // ☁️ Upload image to S3
+    const response = await fetch(imageUri);
+    const blob = await response.blob();
+
+    const s3Response = await fetch(presignedUrl, {
+      method: 'PUT',
+      body: blob,
+      headers: { 'Content-Type': fileType },
+    });
+
+    if (!s3Response.ok) throw new Error('S3 upload failed');
+
+    // 🔑 Save new key to backend
+    await axios.patch(
+      `http://192.168.1.5:7700/api/addProfileImage/${data.ObjuserId}`,
+      { key: fileName }
+    );
+  } catch (error) {
+    console.error('Upload error:', error);
+    Alert.alert('Error', error.message || 'Failed to upload image');
+  } finally {
+    setUploading(false);
+  }
+};
+
 
   const deleteProfileImage = async () => {
     try {
@@ -846,7 +849,7 @@ const QuizCategory = () => {
         );
 
         if (keyRes?.data?.ProfileKey) {
-          const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
+          const imageAPI = `//https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
 
           const imageRes = await axios.get(imageAPI);
 
@@ -875,7 +878,7 @@ const QuizCategory = () => {
         players.map(async player => {
           if (player.profileImgKey && !profileUrls[player._id]) {
             try {
-              const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${player.profileImgKey}`;
+              const imageAPI = `//https://somprazquiz.digilateral.com/downloadObjectcric/${player.profileImgKey}`;
               const imageRes = await axios.get(imageAPI);
               if (imageRes.data?.downloadUrl?.url) {
                 newUrls[player._id] = imageRes.data.downloadUrl.url;
@@ -917,7 +920,7 @@ const QuizCategory = () => {
 
           if (key && !profileUrls[id]) {
             try {
-              const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${key}`;
+              const imageAPI = `//https://somprazquiz.digilateral.com/downloadObjectcric/${key}`;
               const imageRes = await axios.get(imageAPI);
               if (imageRes.data?.downloadUrl?.url) {
                 newUrls[id] = imageRes.data.downloadUrl.url;
@@ -977,14 +980,14 @@ const QuizCategory = () => {
 
 
 return (
-<AppLayout>
+<View style={{ flex: 1 }}>
   <KeyboardAvoidingView
     style={{ flex: 1 }}
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
   >
       {/* Fixed Header Section - No ScrollView wrapper */}
-      <ScrollView style={[styles.headerContainer, {display: keyboardVisible && 'none'}]}>
+      <View style={[styles.headerContainer, {display: keyboardVisible && 'none'}]}>
            <TouchableOpacity onPress={()=> navigation.navigate('OnlinePanel')} style={{marginLeft:9}}>
             <Icon name="people" size={28} color="green" />
           </TouchableOpacity>
@@ -1089,30 +1092,16 @@ return (
               </View>
             </View>
             <View style={styles.ViewStatsText}>
-              <Text allowFontScaling={false} style={styles.statsText}>
-                My stats
+              <Text style={styles.statsText}>
+                WHY
               </Text> 
               <Icon name="chevron-right" size={20} color="black" />
             </View>
           </Pressable>
         </View>
         
-        {/* <View style={styles.quizHeader}>
-          <Text style={styles.quizText}>QUIZ CATEGORY</Text>
-          <TouchableOpacity onPress={() => setModalVisible(true)}>
-            <Text style={styles.viewAllText}>View All</Text>
-          </TouchableOpacity>
-        </View> */}
-
-        {/* <View style={styles.categoryGrid}>
-          {quizCategories.slice(0, 3).map((item, index) => (
-            <View key={item._id} style={styles.categoryItem}>
-              {renderCategoryItem({item, index})}
-            </View>
-          ))}
-        </View> */}
-        <Categories quizCategories={quizCategories} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />   
-      </ScrollView>
+      </View>
+      <Categories quizCategories={quizCategories} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />   
       {/* Fixed Tabs and Search Section */}
       <View style={{ backgroundColor: '#1C2E6E' }}>
         <View style={styles.tabsContainer}>
@@ -1160,13 +1149,14 @@ return (
         </View>
       </View>
 
-          <View style={styles.tableHeading}>
-            <Text style={styles.tableHeadingText}>NAME</Text>
-            <View style={styles.tableSubHeading}>
-              <Text style={styles.tableHeadingText}>Econ</Text>
-              <Text style={styles.tableHeadingText}>Avg</Text>
-            </View>
-          </View>
+      <View style={styles.tableHeading}>
+        <Text style={styles.tableHeadingText}>NAME</Text>
+        <View style={styles.tableSubHeading}>
+          <Text style={styles.tableHeadingText}>Econ</Text>
+          <Text style={styles.tableHeadingText}>Avg</Text>
+        </View>
+      </View>
+
       {/* Scrollable Content Area - Only this part scrolls */}
       <View style={{flex: 1, backgroundColor: '#1C2E6E'}}>
         <ScrollView
@@ -1242,32 +1232,6 @@ return (
         navigation={navigation}
         profileUrls={profileUrls}
       />
-      {/* All quiz categories Modal */}
-      {/* <Modal
-        animationType="slide"
-        transparent={true}
-        // visible={modalVisible}
-        onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text allowFontScaling={false} style={styles.modalTitle}>
-                Quiz Categories
-              </Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Icon name="close" size={24} color="#F26F21" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={quizCategories}
-              renderItem={renderModalItem}
-              keyExtractor={item => item._id}
-              numColumns={3}
-              contentContainerStyle={styles.modalList}
-            />
-          </View>
-        </View>
-      </Modal> */}
 
       {/* All Users Modal */}
       <Modal
@@ -1459,12 +1423,12 @@ return (
               handleSelectOpponent(selectedPlayer);
 
               const filteredQuestions = selectedCategory
-                ? selectedPlayer.Questions.filter(
+                ? selectedPlayer?.Questions.filter(
                     q =>
                       q.category?.toLowerCase().trim() ===
                       selectedCategory.toLowerCase().trim(),
                   ).slice(0, 6)
-                : selectedPlayer.Questions.slice(0, 6);
+                : selectedPlayer?.Questions.slice(0, 6);
 
               console.log(
                 'questions before sending to game page',
@@ -1484,7 +1448,9 @@ return (
         </TouchableOpacity>
       </View>
       </KeyboardAvoidingView>        
-</AppLayout>
+  {/* Fixed BottomNavigator stays unaffected by keyboard */}
+  <BottomNavigator />
+</View>
 );
 };
 
@@ -2025,13 +1991,14 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   ViewStatsText: {
+    backgroundColor: "red",
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'flex-end',
   },
   statsText: {
     fontWeight: 'bold',
-    color: 'black',
+    color: 'white',
   },
   nameContainer: {
     flex:1,

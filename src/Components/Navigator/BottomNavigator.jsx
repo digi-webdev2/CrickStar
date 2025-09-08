@@ -42,7 +42,7 @@ const BottomNavigator = () => {
     <View style={styles.container}>
       {/* Home Tab */}
       <TouchableOpacity
-        style={[styles.tab, activeTab === 'home' && styles.activeTab]}
+        style={[styles.tab]}
         onPress={() => {
           // navigation.navigate('QuizCategory');
           navigateToTabAlternative('QuizCategory');
@@ -51,6 +51,10 @@ const BottomNavigator = () => {
           name="home"
           size={24}
           color={activeTab === 'home' ? '#FFD700' : '#FFFFFF'}
+          style={[
+            activeTab === 'home' && { backgroundColor: 'rgba(255, 215, 0, 0.2)' },
+            { borderRadius: 50, paddingHorizontal: 18, paddingVertical: 4 }
+          ]}
         />
         <Text
           allowFontScaling={false}
@@ -64,7 +68,7 @@ const BottomNavigator = () => {
 
       {/* Create Tab */}
       <TouchableOpacity
-        style={[styles.tab, activeTab === 'create' && styles.activeTab]}
+        style={[styles.tab]}
         onPress={() => {
           // navigation.navigate('CreateQuestion');
           navigateToTabAlternative('CreateQuestion');
@@ -73,6 +77,10 @@ const BottomNavigator = () => {
           name="add-circle"
           size={24}
           color={activeTab === 'create' ? '#FFD700' : '#FFFFFF'}
+          style={[
+            activeTab === 'create' && { backgroundColor: 'rgba(255, 215, 0, 0.2)' },
+            { borderRadius: 50, paddingHorizontal: 18, paddingVertical: 4 }
+          ]}
         />
         <Text
           allowFontScaling={false}
@@ -86,7 +94,7 @@ const BottomNavigator = () => {
 
       {/* Ranking Tab */}
       <TouchableOpacity
-        style={[styles.tab, activeTab === 'ranking' && styles.activeTab]}
+        style={[styles.tab]}
         onPress={() => {
           // navigation.navigate('LeaderBoard');
           navigateToTabAlternative('LeaderBoard');
@@ -95,6 +103,10 @@ const BottomNavigator = () => {
           name="leaderboard"
           size={24}
           color={activeTab === 'ranking' ? '#FFD700' : '#FFFFFF'}
+          style={[
+            activeTab === 'ranking' && { backgroundColor: 'rgba(255, 215, 0, 0.2)' },
+            { borderRadius: 50, paddingHorizontal: 18, paddingVertical: 4 }
+          ]}
         />
         <Text
           allowFontScaling={false}
@@ -108,7 +120,7 @@ const BottomNavigator = () => {
 
       {/* Live Match Tab */}
       <TouchableOpacity
-        style={[styles.tab, activeTab === 'liveMatch' && styles.activeTab]}
+        style={[styles.tab]}
         onPress={() => {
           // navigation.navigate('LiveMatch');
           navigateToTabAlternative('LiveMatch');
@@ -118,6 +130,10 @@ const BottomNavigator = () => {
             name="live-tv"
             size={24}
             color={activeTab === 'liveMatch' ? '#FFD700' : '#FFFFFF'}
+            style={[
+              activeTab === 'liveMatch' && { backgroundColor: 'rgba(255, 215, 0, 0.2)' },
+              { borderRadius: 50, paddingHorizontal: 18, paddingVertical: 4 }
+            ]}
           />
           {matchCount > 0 && (
             <View style={styles.badge}>

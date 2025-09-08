@@ -124,7 +124,7 @@ const QuizCategory = () => {
     const getAllQuiz = async () => {
       try {
         const response = await axios.get(
-          `http://192.168.1.5:7700/api/getAllCategories`,
+          `http://192.168.1.15:7700/api/getAllCategories`,
         );
         console.log("quiz categoriessssss", response.data)
         if (response) {
@@ -141,7 +141,7 @@ const QuizCategory = () => {
     const fetchAllUsers = async () => {
       try {
         const response = await axios.get(
-          `http://192.168.1.5:7700/api/getAllUsers`,
+          `http://192.168.1.15:7700/api/getAllUsers`,
         );
         if (response) {
           setAllUsers(response.data);
@@ -164,7 +164,7 @@ const QuizCategory = () => {
         const data = JSON.parse(userData);
 
         const response = await axios.get(
-          `http://192.168.1.5:7700/api/recentMatchesByPlayer/${data.ObjuserId}`,
+          `http://192.168.1.15:7700/api/recentMatchesByPlayer/${data.ObjuserId}`,
         );
 
         if (response) {
@@ -186,7 +186,7 @@ const QuizCategory = () => {
         const data = JSON.parse(userData);
 
         const response = await axios.get(
-          `http://192.168.1.5:7700/api/checkUserAddQuestions/${data.ObjuserId}`,
+          `http://192.168.1.15:7700/api/checkUserAddQuestions/${data.ObjuserId}`,
         );
 
         console.log('isQuestionAvailable repsonse', response.data.status);
@@ -208,8 +208,8 @@ const QuizCategory = () => {
       try {
         // Call both APIs in parallel
         const [wicketRes, scoreRes] = await Promise.all([
-          axios.get(`http://192.168.1.5:7700/api/mostWicketByUser`),
-          axios.get(`http://192.168.1.5:7700/api/playerRankingByScore`),
+          axios.get(`http://192.168.1.15:7700/api/mostWicketByUser`),
+          axios.get(`http://192.168.1.15:7700/api/playerRankingByScore`),
         ]);
 
         if (wicketRes?.data?.data) {
@@ -240,7 +240,7 @@ const QuizCategory = () => {
       console.log('batsman name', data.TeamName);
 
       const response = await axios.post(
-        `http://192.168.1.5:7700/api/createLiveRoom`,
+        `http://192.168.1.15:7700/api/createLiveRoom`,
         {
           batsman: {
             name: data.Name,
@@ -760,7 +760,7 @@ const handleImageUpload = async (source) => {
 
     // 🔄 Delete old image from S3 if exists
     const keyRes = await axios.get(
-      `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`
+      `http://192.168.1.15:7700/api/getProfileImageKey/${data.ObjuserId}`
     );
     const existingKey = keyRes?.data?.ProfileKey;
 
@@ -796,7 +796,7 @@ const handleImageUpload = async (source) => {
 
     // 🔑 Save new key to backend
     await axios.patch(
-      `http://192.168.1.5:7700/api/addProfileImage/${data.ObjuserId}`,
+      `http://192.168.1.15:7700/api/addProfileImage/${data.ObjuserId}`,
       { key: fileName }
     );
   } catch (error) {
@@ -815,7 +815,7 @@ const handleImageUpload = async (source) => {
 
       // Get existing image key
       const keyRes = await axios.get(
-        `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`,
+        `http://192.168.1.15:7700/api/getProfileImageKey/${data.ObjuserId}`,
       );
       const existingKey = keyRes?.data?.ProfileKey;
 
@@ -827,7 +827,7 @@ const handleImageUpload = async (source) => {
 
         // Remove from backend
         // await axios.patch(
-        //   `http://192.168.1.5:7700/api/removeProfileImage/${data.ObjuserId}`,
+        //   `http://192.168.1.15:7700/api/removeProfileImage/${data.ObjuserId}`,
         // );
 
         setProfileImage(null);
@@ -845,7 +845,7 @@ const handleImageUpload = async (source) => {
       const data = JSON.parse(userData);
       try {
         const keyRes = await axios.get(
-          `http://192.168.1.5:7700/api/getProfileImageKey/${data.ObjuserId}`,
+          `http://192.168.1.15:7700/api/getProfileImageKey/${data.ObjuserId}`,
         );
 
         if (keyRes?.data?.ProfileKey) {
@@ -1031,8 +1031,6 @@ return (
             end={{ x: 0, y: 1 }}
           />
 
-       
-
           <Pressable
             style={styles.docInfo}
             onPress={() => navigation.navigate('Profile')}
@@ -1093,9 +1091,9 @@ return (
             </View>
             <View style={styles.ViewStatsText}>
               <Text style={styles.statsText}>
-                WHY
+                View stats
               </Text> 
-              <Icon name="chevron-right" size={20} color="black" />
+              <Icon name="chevron-right" size={20} color="white" />
             </View>
           </Pressable>
         </View>
@@ -1547,10 +1545,12 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     padding: width * 0.04,
   },
+  
   docInfo: {
     width: '100%',
     borderRadius: 5,
     padding: width * 0.04,
+    justifyContent: 'space-between',  // This helps separate the content
   },
   dataContainer: {
     flexDirection: 'row',
@@ -1990,15 +1990,15 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 5,
   },
-  ViewStatsText: {
-    backgroundColor: "red",
-    flex: 1,
+  ViewStatsText: {  // Changed to viewStatsContainer for clarity
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'flex-end',
   },
   statsText: {
     fontWeight: 'bold',
     color: 'white',
+    fontSize: 14,
   },
   nameContainer: {
     flex:1,

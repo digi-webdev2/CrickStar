@@ -42,7 +42,7 @@ const Home = () => {
 
       try {
         const response = await axios.get(
-          `http://192.168.1.5:7700/api/getAllDoctors/${data.ObjmrId}`,
+          `http://192.168.1.15:7700/api/getAllDoctors/${data.ObjmrId}`,
         );
 
         if (response) {

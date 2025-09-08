@@ -1,13 +1,25 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, Modal, TextInput, StyleSheet, Animated, Alert } from 'react-native';
+import { View, Text, Image, TouchableOpacity,Dimensions, ScrollView, Modal, TextInput, StyleSheet, Animated, Alert, RefreshControl } from 'react-native';
 import { useOnlineStatus } from "../../Utility/OnlineStatusContext";
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from 'react-native-linear-gradient';
 import NotificationManager from '../../Utility/NotificationManager';
+import RNFS from 'react-native-fs';
+import OnlineDot from './OnlineDot';
+import Tooltip from "react-native-walkthrough-tooltip";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const {width, height} = Dimensions.get('window');
+const responsiveSize = (size, factor = 0.7) => {
+  const scaleFactor =
+    Math.min(width, height) / (Platform.OS === 'ios' ? 375 : 360);
+  return size + (scaleFactor * size - size) * factor;
+};
 
 export default function OnlinePanel() {
+    const [refreshing, setRefreshing] = useState(false);
     const navigation = useNavigation();
     const { 
         onlineUsers, 
@@ -33,11 +45,39 @@ export default function OnlinePanel() {
     const [showInAppChallenge, setShowInAppChallenge] = useState(false);
     const [inAppChallengeData, setInAppChallengeData] = useState(null);
 
+    const [showTip, setShowTip] = useState(false);
+
+    useEffect(() => {
+        const checkFirstTime = async () => {
+        const seen = await AsyncStorage.getItem("seenPullToRefreshTip");
+        if (!seen) {
+            setShowTip(true);
+            await AsyncStorage.setItem("seenPullToRefreshTip", "true");
+            setTimeout(() => {
+                setShowTip(false);
+            }, 5000);
+        }
+        };
+        checkFirstTime();
+    }, []);
+
+    const onRefresh = useCallback(async () => {
+        setRefreshing(true);
+        try {
+            await fetchOnlineUsers(); // Actually fetch fresh data
+        } catch (error) {
+            console.error('Error refreshing users:', error);
+            Alert.alert('Error', 'Could not refresh user list');
+        } finally {
+            setRefreshing(false);
+        }
+    }, [fetchOnlineUsers]);
+
     // Animation for refresh button
-    const spin = spinValue.interpolate({
-        inputRange: [0, 1],
-        outputRange: ['0deg', '360deg']
-    });
+    // const spin = spinValue.interpolate({
+    //     inputRange: [0, 1],
+    //     outputRange: ['0deg', '360deg']
+    // });
 
     const startSpin = () => {
         spinValue.setValue(0);
@@ -378,13 +418,35 @@ export default function OnlinePanel() {
     };
 
     console.log("filtered userrrsss", filteredUsers);
+    
 return (
+    <ScrollView
+      contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
+    >
+        <Tooltip
+            isVisible={showTip}
+            content={<Text>💡 You can refresh anytime by pulling down</Text>}
+            placement="bottom"
+            animated={true} // Ensures animations are enabled
+            animationType="fade"
+            onClose={() => setShowTip(false)}
+            displayInsets={{ left: 0, right: 0 }}
+            backgroundColor="#00030703"
+            contentStyle={{ backgroundColor: '#8ba9d5ff' }}
+        >
+            {/* Anchor point for tooltip */}
+            <View style={[styles.tooltipAnchor]} />
+        </Tooltip>
         <LinearGradient colors={['#002147', '#003366']} style={styles.container}>
+            {/* Tooltip at top */}
             {/* In-App Challenge Notification */}
             {showInAppChallenge && inAppChallengeData && (
                 <View style={styles.inAppNotification}>
                     <LinearGradient colors={['#4CAF50', '#45a049']} style={styles.notificationContent}>
-                                                    <View style={styles.notificationHeader}>
+                        <View style={styles.notificationHeader}>
                             <Image 
                                 source={{ 
                                     uri: inAppChallengeData.challenger?.userData?.profileImgKey || 'https://via.placeholder.com/150' 
@@ -425,10 +487,26 @@ return (
             {/* Header */}
             <View style={styles.header}>
                 <View style={styles.headerLeft}>
+                    <TouchableOpacity 
+                        onPress={() => navigation.navigate('QuizCategory')}
+                        style={{
+                            backgroundColor: '#1A2E6E', // Background color for icon
+                            width: 35,
+                            height: 35,
+                            borderRadius: 20,
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                        }}
+                        >
+                        <Icon name="arrow-back" size={24} color="#fff" />
+                    </TouchableOpacity>
                     <Text style={styles.headerTitle}>Online Players</Text>
+                </View>
+                <View style={{flexDirection: 'row', alignItems: 'center', gap: 5}}>
+                    <Text style={{fontSize: 10}}>🟢</Text>
                     <Text style={styles.userCount}>{filteredUsers.length} online</Text>
                 </View>
-                <TouchableOpacity 
+                {/* <TouchableOpacity 
                     style={styles.refreshButton}
                     onPress={handleRefresh}
                     disabled={isRefreshing}
@@ -440,26 +518,73 @@ return (
                     ) : (
                         <Icon name="refresh" size={20} color="#fff" />
                     )}
-                </TouchableOpacity>
+                </TouchableOpacity> */}
             </View>
 
             {/* Current User Status */}
             {currentUser && (
                 <LinearGradient colors={['#1a3a6a', '#2a4a7a']} style={styles.currentUserCard}>
-                    <Image 
-                        source={{ uri: currentUser.profileImgKey || 'https://via.placeholder.com/150' }} 
-                        style={styles.currentUserAvatar}
+                    {/* <LinearGradient
+                    colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+                    style={styles.gradientTopLeft}
+                    start={{x: 0, y: 0}}
+                    end={{x: 1, y: 1}}
                     />
+                    <LinearGradient
+                    colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
+                    style={styles.gradientBottomRight}
+                    start={{x: 0, y: 0}}
+                    end={{x: 1, y: 1}}
+                    />
+                    <LinearGradient
+                    colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+                    style={styles.gradientBottomLeft}
+                    start={{x: 0, y: 0}}
+                    end={{x: 1, y: 1}}
+                    />
+                    <LinearGradient
+                    colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
+                    style={styles.gradientTopRight}
+                    start={{x: 0, y: 0}}
+                    end={{x: 1, y: 1}}
+                    />
+                    <LinearGradient
+                    colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+                    style={styles.gradientLeftTop}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    />
+                    
+                    <LinearGradient
+                    colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
+                    style={styles.gradientRightTop}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    /> */}
                     <View style={styles.currentUserInfo}>
-                        <Text style={styles.currentUserName}>{currentUser.data.Name || currentUser.data.UserName}</Text>
+                        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: "space-between" , gap: 10}}>
+                            <Text style={styles.currentUserName}>{currentUser.data.Name || currentUser.data.UserName}</Text>
+                            <Text style={{color: "#ffffffc5"}}>@{currentUser.data.UserName}</Text>
+                        </View>
                         <View style={styles.statusContainer}>
-                            <View style={[styles.statusDot, { backgroundColor: isUserOnline ? '#4CAF50' : '#9E9E9E' }]} />
+                            {/* <View style={[styles.statusDot, { backgroundColor: isUserOnline ? '#4CAF50' : '#9E9E9E' }]} />
                             <Text style={styles.statusText}>
                                 {isUserOnline ? 'Online' : 'Offline'}
                                 {appState !== 'active' && ` (${appState})`}
-                            </Text>
+                            </Text> */}
+                            <Text style={styles.userTeam}>{currentUser.data.TeamName || 'No team'}</Text>
+                            <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
+                                <View>
+                                    <Text style={[styles.stat, {color: "#ffffffc5"}]}>Matches: {formatStat(currentUser?.data?.TotalMatches)}</Text>
+                                </View>
+                                <View>
+                                    <Text style={[styles.stat, {color: "#ffffffc5"}]}>Best: {formatStat(currentUser?.data?.BestScore)}</Text>
+                                </View>
+                                <View>
+                                    <Text style={[styles.stat, {color: "#ffffffc5"}]}>Wickets: {formatStat(currentUser?.data?.WicketCount)}</Text>
+                                </View>
+                            </View>
                         </View>
-                        <Text style={styles.userTeam}>{currentUser.data.TeamName || 'No team'}</Text>
                     </View>
                 </LinearGradient>
             )}
@@ -540,13 +665,63 @@ return (
                         </TouchableOpacity>
                     </View>
                 ) : (
-                    filteredUsers.map(user => (
+                    <View>
+                        <View style={{borderRadius: 15, paddingVertical: 3, backgroundColor: "#0000004b", flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, marginBottom: 10}}>
+                            <Text style={{fontSize: 10, color: "white"}}>Player Profile</Text>
+                            <View style={{flexDirection: 'row', alignItems: 'center', gap: 25}}>
+                                <Text style={{fontSize: 10, color: "white"}}>Matches</Text>
+                                <Text style={{fontSize: 10, color: "white"}}>Best</Text>
+                                <Text style={{fontSize: 10, color: "white"}}>Wickets</Text>
+                            </View>
+                        </View>
+                    {filteredUsers.map(user => (
                         <TouchableOpacity 
                             key={user.userId} 
                             style={styles.userCard}
                             onPress={() => showDetailsModal(user)}
                         >
-                            <View style={styles.userCardLeft}>
+                            
+
+                            <View style={styles.row}>                        
+                                {/* Player Info */}
+                                <View style={styles.info}>
+                                    <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+                                        <Text style={styles.name}>{user.userData?.data?.Name || user.userData?.data?.UserName}</Text>
+                                        {/* Stats */}
+                                        <View style={styles.stats}>
+                                            <Text style={styles.stat}>{formatStat(user.userData?.data?.TotalMatches)} M</Text>
+                                            <Text style={styles.stat}>{formatStat(user.userData?.data?.BestScore)} R</Text>
+                                            <Text style={styles.stat}>{formatStat(user.userData?.data?.WicketCount)} W</Text>
+                                        </View>
+                                    </View>
+                                <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4}}>
+                                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
+                                     {/* Team Logo */}
+                                        <Image 
+                                            source={{
+                                                uri: `file://${
+                                                RNFS.DocumentDirectoryPath
+                                                }/undefined/200x200/${user.userData?.data?.TeamName.replace(/\s+/g, '')}.png`,
+                                            }}
+                                            style={styles.logo} 
+                                        />
+                                        <Text style={styles.sub}>
+                                            {user.userData?.data?.TeamName || 'No team'} • @{user.userData?.data?.UserName}
+                                        </Text>
+                                    </View>
+                                    {/* Online Status */}
+                                    {user.status === "online" && (
+                                        <View style={styles.onlinStatus}>
+                                            <OnlineDot />
+                                            <Text style={{fontSize: 10, color: "white"}}>Online</Text>
+                                        </View>
+                                    )}
+                                </View>
+                                </View>
+                        
+                                
+                            </View>
+                            {/* <View style={styles.userCardLeft}>
                                 <Image 
                                     source={{ uri: user.userData?.data?.profileImgKey || 'https://via.placeholder.com/150' }}
                                     style={styles.userAvatar} 
@@ -579,9 +754,10 @@ return (
                                         <Text style={styles.statLabel}>Wickets</Text>
                                     </View>
                                 </View>
-                            </View>
+                            </View> */}
                         </TouchableOpacity>
-                    ))
+                    ))}
+                    </View>
                 )}
             </ScrollView>
 
@@ -603,13 +779,14 @@ return (
                             </TouchableOpacity>
                             
                             <View style={styles.userDetailsHeader}>
-                                <Image 
+                                {/* <Image 
                                     source={{ uri: userDetails.userData?.data?.profileImgKey || 'https://via.placeholder.com/150' }}
                                     style={styles.detailsAvatar}
-                                />
+                                /> */}
                                 <Text style={styles.detailsName}>
                                     {userDetails.userData?.data?.Name || userDetails.userData?.UserName} 
                                 </Text>
+                                <Text style={styles.detailsTeam}>@{userDetails.userData?.data?.UserName}</Text>
                                 <Text style={styles.detailsTeam}>{userDetails.userData?.data?.TeamName}</Text>
                                 <View style={styles.detailsStatus}>
                                     <View 
@@ -813,11 +990,17 @@ return (
                 </View>
             </Modal>
         </LinearGradient>
+    </ScrollView>
     );
 }
 
 
 const styles = StyleSheet.create({
+   tooltipAnchor: {
+        width: '100%',
+        backgroundColor: 'transparent',
+        zIndex: 10,
+    },
     container: {
         flex: 1,
     },
@@ -825,13 +1008,13 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 20,
-        paddingTop: 40,
-        backgroundColor: 'rgba(0, 33, 71, 0.8)',
+        paddingHorizontal: 20,
+        paddingVertical: 15,
     },
     headerLeft: {
         flexDirection: 'row',
         alignItems: 'center',
+        gap: 10,
     },
     headerTitle: {
         fontSize: 22,
@@ -857,12 +1040,8 @@ const styles = StyleSheet.create({
         padding: 15,
         marginHorizontal: 20,
         marginTop: 10,
-        borderRadius: 12,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.2,
-        shadowRadius: 4,
-        elevation: 3,
+        borderRadius: 50,
+        
     },
     currentUserAvatar: {
         width: 60,
@@ -872,7 +1051,7 @@ const styles = StyleSheet.create({
         borderColor: '#fff',
     },
     currentUserInfo: {
-        marginLeft: 15,
+        marginHorizontal: 15,
         flex: 1,
     },
     currentUserName: {
@@ -883,7 +1062,7 @@ const styles = StyleSheet.create({
     statusContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginTop: 5,
+        justifyContent: 'space-between',
     },
     statusDot: {
         width: 10,
@@ -896,9 +1075,8 @@ const styles = StyleSheet.create({
         color: '#b3c5e5',
     },
     userTeam: {
-        fontSize: 14,
+        fontSize: 12,
         color: '#7a8ca5',
-        marginTop: 5,
     },
     pendingChallengesContainer: {
         paddingHorizontal: 20,
@@ -1009,9 +1187,53 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         backgroundColor: 'rgba(26, 58, 106, 0.6)',
         borderRadius: 12,
-        padding: 15,
         marginBottom: 12,
+        position: 'relative',
         alignItems: 'center',
+    },
+    onlinStatus: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 2,
+        backgroundColor: "rgba(0, 0, 0, 0.3)",
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 12,
+        zIndex: 10,
+    },
+    row: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingVertical: 5,
+        paddingHorizontal: 15,
+        backgroundColor: "#3b3b7675",
+        borderRadius: 12,
+    },
+    logo: {
+        width: 20,
+        height: 20,
+        backgroundColor: "transparent",
+    },
+    info: {
+        flex: 1,
+    },
+    name: {
+        fontSize: 16,
+        fontWeight: "600",
+        color: "#FFD700",
+    },
+    sub: {
+        fontSize: 11,
+        color: "#ccc",
+    },
+    stats: {
+        flexDirection: "row",
+        gap: 25,
+    },
+    stat: {
+        fontSize: 10,
+        fontWeight: "500",
+        color: "#fff",
     },
     userCardLeft: {
         position: 'relative',
@@ -1429,4 +1651,60 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         color: '#fff',
     },
+gradientBorder: {
+  borderRadius: 50,
+  borderWidth: 1,
+  borderColor: 'rgba(255,255,255,0.2)',
+  overflow: 'hidden',
+},
+gradientTopLeft: {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  width: '20%',
+  height: responsiveSize(2),
+  borderTopLeftRadius: 50,
+},
+gradientBottomRight: {
+  position: 'absolute',
+  bottom: 0,
+  right: 0,
+  width: '20%',
+  height: responsiveSize(2),
+  borderBottomRightRadius: 50,
+},
+gradientBottomLeft: {
+  position: 'absolute',
+  bottom: 0,
+  left: 0,
+  width: '20%',
+  height: responsiveSize(2),
+  borderBottomLeftRadius: 50,
+},
+gradientTopRight: {
+  position: 'absolute',
+  top: 0,
+  right: 0,
+  width: '20%',
+  height: responsiveSize(2),
+  borderTopRightRadius: 50,
+},
+gradientLeftTop: {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  width: responsiveSize(2),
+  height: '50%',
+  borderTopLeftRadius: 50,
+  borderBottomLeftRadius: 50,
+},
+gradientRightTop: {
+  position: 'absolute',
+  top: 0,
+  right: 0,
+  width: responsiveSize(2),
+  height: '50%',
+  borderTopRightRadius: 50,
+  borderBottomRightRadius: 50,
+},
 });

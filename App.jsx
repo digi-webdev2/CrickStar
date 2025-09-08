@@ -14,7 +14,7 @@ import DownloadAssetsScreen from './src/Components/Pages/DownloadAssetsScreen';
 import LiveMatches from './src/Components/Pages/LiveMatches';
 import { LiveMatchProvider } from './src/Utility/LiveMatchContext';
 import { OnlineStatusProvider } from './src/Utility/OnlineStatusContext';
-// import Test from './src/Components/Pages/Test';
+import Test from './src/Components/Pages/Test';
 import OnlinePanel from './src/Components/OnlinePanel/OnlinePanel';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
@@ -99,7 +99,7 @@ const App = () => {
       const user = JSON.parse(userData);
       const userId = user.ObjuserId || user._id;
       if (userId) {
-        await axios.post('http://192.168.1.5:7700/api/updateFCMToken', {
+        await axios.post('http://192.168.1.15:7700/api/updateFCMToken', {
           userId,
           fcmToken: token,
           deviceInfo: { platform: Platform.OS, version: Platform.Version },

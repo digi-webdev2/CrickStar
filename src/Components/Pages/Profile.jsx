@@ -244,23 +244,6 @@ const Profile = () => {
               <Text allowFontScaling={false} style={styles.playerZone}>
                 ZONE: {zone}
               </Text>
-              {/* {teamLogo && (
-                <Image
-                  source={{
-                    uri: `file://${
-                      RNFS.DocumentDirectoryPath
-                    }/undefined/200x200/${teamLogo.replace(/\s+/g, '')}.png`,
-                  }}
-                  style={styles.teamLogoSmall}
-                  onError={() => console.log('Failed to load team logo')}
-                />
-              )} */}
-
-              {/* <Image
-                source={{uri: profileImage}}
-                style={styles.logo}
-                resizeMode="cover"
-              /> */}
               {teamLogo && (
                 <Image
                   source={{

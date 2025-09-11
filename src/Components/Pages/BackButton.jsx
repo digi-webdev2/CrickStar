@@ -23,6 +23,9 @@ const BackButton = ({ style, iconColor = '#FFFFFF', iconSize = 24 }) => {
     if (route.name === 'GamePage') {
       setShowModal(true);
       return true; 
+    }else if(route.name === 'Profile'){
+      navigation.goBack();
+      return true;
     }
     navigation.goBack();
     return false; 
@@ -50,7 +53,7 @@ useEffect(() => {
   const handleEndLiveMatch = async() =>{
        
     try {
-      const response = await axios.patch(`http://192.168.1.12:7700/api/endLiveMatch`,{
+      const response = await axios.patch(`http://192.168.1.15:7700/api/endLiveMatch`,{
         matchId: matchId,
       });
 
@@ -77,7 +80,7 @@ useEffect(() => {
   return (
     <>
       <TouchableOpacity 
-        style={[styles.button, style]}
+        style={[styles.button]}
         onPress={handleBackPress}
       >
         <Icon name="arrow-back" size={iconSize} color={iconColor} />

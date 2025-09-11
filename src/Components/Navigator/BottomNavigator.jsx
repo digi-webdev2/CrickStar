@@ -2,7 +2,6 @@ import React, {useEffect, useState} from 'react';
 import {View, TouchableOpacity, Text, StyleSheet} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {useNavigation, useRoute} from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLiveMatches } from '../../Utility/LiveMatchContext';
 
 const BottomNavigator = () => {
@@ -12,7 +11,6 @@ const BottomNavigator = () => {
   const { liveMatchList } = useLiveMatches(); // Use the context
 
   const matchCount = liveMatchList?.length || 0;
-  console.log('Match Count from Context:', matchCount);
 
   // Update active tab based on current route
   useEffect(() => {
@@ -35,18 +33,28 @@ const BottomNavigator = () => {
     }
   }, [route]);
 
+  const navigateToTabAlternative = (screenName) => {
+    // This replaces the current screen instead of pushing a new one
+    navigation.replace(screenName);
+  };
+
   return (
     <View style={styles.container}>
       {/* Home Tab */}
       <TouchableOpacity
-        style={[styles.tab, activeTab === 'home' && styles.activeTab]}
+        style={[styles.tab]}
         onPress={() => {
-          navigation.navigate('QuizCategory');
+          // navigation.navigate('QuizCategory');
+          navigateToTabAlternative('QuizCategory');
         }}>
         <Icon
           name="home"
           size={24}
           color={activeTab === 'home' ? '#FFD700' : '#FFFFFF'}
+          style={[
+            activeTab === 'home' && { backgroundColor: 'rgba(255, 215, 0, 0.2)' },
+            { borderRadius: 50, paddingHorizontal: 18, paddingVertical: 4 }
+          ]}
         />
         <Text
           allowFontScaling={false}
@@ -60,14 +68,19 @@ const BottomNavigator = () => {
 
       {/* Create Tab */}
       <TouchableOpacity
-        style={[styles.tab, activeTab === 'create' && styles.activeTab]}
+        style={[styles.tab]}
         onPress={() => {
-          navigation.navigate('CreateQuestion');
+          // navigation.navigate('CreateQuestion');
+          navigateToTabAlternative('CreateQuestion');
         }}>
         <Icon
           name="add-circle"
           size={24}
           color={activeTab === 'create' ? '#FFD700' : '#FFFFFF'}
+          style={[
+            activeTab === 'create' && { backgroundColor: 'rgba(255, 215, 0, 0.2)' },
+            { borderRadius: 50, paddingHorizontal: 18, paddingVertical: 4 }
+          ]}
         />
         <Text
           allowFontScaling={false}
@@ -75,20 +88,25 @@ const BottomNavigator = () => {
             styles.tabText,
             activeTab === 'create' && styles.activeTabText,
           ]}>
-          Create
+          Bowl
         </Text>
       </TouchableOpacity>
 
       {/* Ranking Tab */}
       <TouchableOpacity
-        style={[styles.tab, activeTab === 'ranking' && styles.activeTab]}
+        style={[styles.tab]}
         onPress={() => {
-          navigation.navigate('LeaderBoard');
+          // navigation.navigate('LeaderBoard');
+          navigateToTabAlternative('LeaderBoard');
         }}>
         <Icon
           name="leaderboard"
           size={24}
           color={activeTab === 'ranking' ? '#FFD700' : '#FFFFFF'}
+          style={[
+            activeTab === 'ranking' && { backgroundColor: 'rgba(255, 215, 0, 0.2)' },
+            { borderRadius: 50, paddingHorizontal: 18, paddingVertical: 4 }
+          ]}
         />
         <Text
           allowFontScaling={false}
@@ -102,15 +120,20 @@ const BottomNavigator = () => {
 
       {/* Live Match Tab */}
       <TouchableOpacity
-        style={[styles.tab, activeTab === 'liveMatch' && styles.activeTab]}
+        style={[styles.tab]}
         onPress={() => {
-          navigation.navigate('LiveMatch');
+          // navigation.navigate('LiveMatch');
+          navigateToTabAlternative('LiveMatch');
         }}>
         <View style={styles.iconContainer}>
           <Icon
             name="live-tv"
             size={24}
             color={activeTab === 'liveMatch' ? '#FFD700' : '#FFFFFF'}
+            style={[
+              activeTab === 'liveMatch' && { backgroundColor: 'rgba(255, 215, 0, 0.2)' },
+              { borderRadius: 50, paddingHorizontal: 18, paddingVertical: 4 }
+            ]}
           />
           {matchCount > 0 && (
             <View style={styles.badge}>
@@ -139,14 +162,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
+    gap: 10,
     backgroundColor: '#4A399F',
-    paddingVertical: 10,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
     borderTopWidth: 1,
     borderTopColor: '#FFFFFF30',
   },
   tab: {
+    flex:1,
     alignItems: 'center',
-    padding: 8,
+    padding: 4,
     borderRadius: 8,
   },
   activeTab: {
@@ -155,7 +181,6 @@ const styles = StyleSheet.create({
   tabText: {
     color: '#FFFFFF',
     fontSize: 12,
-    marginTop: 4,
   },
   activeTabText: {
     color: '#FFD700',

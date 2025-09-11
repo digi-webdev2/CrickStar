@@ -7,7 +7,7 @@ import {
   Animated,
 } from "react-native";
 
-export default function Categories({ quizCategories, selectedCategory, setSelectedCategory }) {
+export default function Categories({ keyboardVisible, quizCategories, selectedCategory, setSelectedCategory }) {
   const [expanded, setExpanded] = useState(false);
   const animation = useRef(new Animated.Value(0)).current;
 
@@ -22,40 +22,16 @@ export default function Categories({ quizCategories, selectedCategory, setSelect
   const expandedHeight = rowHeight * totalRows;
 
 
-    useEffect(() => {
-        Animated.timing(animation, {
-            toValue: expanded ? expandedHeight : collapsedHeight,
-            duration: 300,
-            useNativeDriver: false,
-        }).start();
-    }, [expanded, expandedHeight]);
-
-    // const renderCategoryItem = ({item, index}) => (
-    //     <TouchableOpacity
-    //     style={styles.categoryItem}
-    //     onPress={() =>
-    //         setSelectedCategory(prev =>
-    //         prev === item.Name ? null : item.Name
-    //         )
-    //     }
-
-    //     >
-    //     <View
-    //         style={[
-    //         styles.quizContainer,
-    //         selectedCategory === item.Name && styles.selectedCategory,
-    //         ]}
-//         >
-    //         <Icon name={getCategoryIcon(item.Name)} size={30} color="#FFFFFF" />
-    //         <Text allowFontScaling={false} style={styles.categoryText}>
-    //         {item.Name}
-    //         </Text>
-    //     </View>
-    //     </TouchableOpacity>
-    // );
+  useEffect(() => {
+      Animated.timing(animation, {
+          toValue: expanded ? expandedHeight : collapsedHeight,
+          duration: 300,
+          useNativeDriver: false,
+      }).start();
+  }, [expanded, expandedHeight]);
 
   return (
-    <View style={[ styles.container, { marginBottom: expanded ? -150 : -210 } ]}>
+    <View style={[ styles.container, { display: keyboardVisible && 'none' } ]}>
       {/* Title & View All in one row */}
       <View style={styles.headerRow}>
         <Text style={styles.title}>Select Playground</Text>
@@ -92,7 +68,9 @@ export default function Categories({ quizCategories, selectedCategory, setSelect
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 15
+    backgroundColor: '#002147',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
   },
   headerRow: {
     flexDirection: "row",
@@ -106,7 +84,7 @@ const styles = StyleSheet.create({
     color: "white"
   },
   viewAllText: {
-    fontSize: 16,
+    fontSize: 14,
     color: "white"
   },
   gridWrapper: {

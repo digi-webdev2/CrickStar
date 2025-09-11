@@ -7,7 +7,7 @@ import axios from 'axios';
 const LiveMatchContext = createContext();
 
 // Create socket connection
-const socket = io('http://192.168.1.12:7700', {
+const socket = io('http://192.168.1.15:7700', {
   transports: ['websocket'],
   reconnection: true,
   reconnectionAttempts: 5,
@@ -69,7 +69,7 @@ export const LiveMatchProvider = ({ children }) => {
   const fetchLiveMatches = async () => {
     try {
       console.log('Fetching live matches...');
-      const res = await axios.get('http://192.168.1.12:7700/api/liveMatches');
+      const res = await axios.get('http://192.168.1.15:7700/api/liveMatches');
       const matches = res.data;
       console.log('Fetched matches:', matches);
       setLiveMatchList(matches);

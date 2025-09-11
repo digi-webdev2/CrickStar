@@ -18,12 +18,14 @@ import {
   Image,
   Animated,
   Easing,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import BackButton from './BackButton';
 import LinearGradient from 'react-native-linear-gradient';
 import Tts from 'react-native-tts';
 import {io} from 'socket.io-client';
+import Video from 'react-native-video';
 
 const {width, height} = Dimensions.get('window');
 
@@ -105,10 +107,13 @@ const QuizGame = ({route}) => {
 
   const [matchId, setMatchId] = useState(null);
 
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaError, setMediaError] = useState(false);
+
   const isDotRef = useRef(false);
   const scrollViewRef = useRef();
   const wicketUpdatedRef = useRef(false);
-  const socket = io('http://192.168.1.12:7700');
+  const socket = io('http://192.168.1.15:7700');
   const bowlingSpeeds = [126, 132, 140, 138, 128, 134, 136, 144, 131, 129];
   const [randomSpeed, setRandomSpeed] = useState(null);
   useEffect(() => {
@@ -398,7 +403,7 @@ const QuizGame = ({route}) => {
       console.log('questionss22', questions[0]?.category);
 
       const response = await axios.patch(
-        `http://192.168.1.12:7700/api/addWicketCount/${currentOpponent._id}`,
+        `http://192.168.1.15:7700/api/addWicketCount/${currentOpponent._id}`,
         {
           totalRunGiven: totalRunGiven.toString(),
           totalOverBowled: sesstionCount,
@@ -458,7 +463,7 @@ const QuizGame = ({route}) => {
   const fetchUsers = async () => {
     try {
       const response = await axios.get(
-        'http://192.168.1.12:7700/api/getAllUsers',
+        'http://192.168.1.15:7700/api/getAllUsers',
       );
       setUsersList(response.data);
       console.log('Fetched users from:', response.data);
@@ -540,7 +545,7 @@ const QuizGame = ({route}) => {
           const gameData = finalCompletedGames[i];
           try {
             await axios.patch(
-              `http://192.168.1.12:7700/api/addScoreUser/${ObjuserId}`,
+              `http://192.168.1.15:7700/api/addScoreUser/${ObjuserId}`,
               gameData,
             );
           } catch (err) {
@@ -579,7 +584,7 @@ const QuizGame = ({route}) => {
       }
 
       await axios.patch(
-        `http://192.168.1.12:7700/api/perOverUpdation/${currentOpponent._id}`,
+        `http://192.168.1.15:7700/api/perOverUpdation/${currentOpponent._id}`,
         payload,
       );
     } catch (error) {
@@ -634,7 +639,7 @@ const QuizGame = ({route}) => {
   const wicketCountPerQuestion = async () => {
     try {
       const response = await axios.post(
-        `http://192.168.1.12:7700/api/wicketCountPerQuestion`,
+        `http://192.168.1.15:7700/api/wicketCountPerQuestion`,
         {
           questionId: currentQuestions[currentQuestionIndex]._id,
           bowlerId: currentOpponent._id,
@@ -652,7 +657,7 @@ const QuizGame = ({route}) => {
     console.log('agla player', selectedUser);
     try {
       const response = await axios.patch(
-        `http://192.168.1.12:7700/api/newInnings`,
+        `http://192.168.1.15:7700/api/newInnings`,
         {
           nextBowler: selectedUser,
           matchId: matchId,
@@ -732,7 +737,7 @@ const QuizGame = ({route}) => {
       }
       console.log('curr ques', currentQuestions[currentQuestionIndex]);
       const response = await axios.post(
-        `http://192.168.1.12:7700/api/reportQuestionByUser/${currentQuestions[currentQuestionIndex]?._id}`,
+        `http://192.168.1.15:7700/api/reportQuestionByUser/${currentQuestions[currentQuestionIndex]?._id}`,
         {
           Query: reportText,
         },
@@ -755,7 +760,7 @@ const QuizGame = ({route}) => {
   const handleEndLiveMatch = async () => {
     try {
       const response = await axios.patch(
-        `http://192.168.1.12:7700/api/endLiveMatch`,
+        `http://192.168.1.15:7700/api/endLiveMatch`,
         {
           matchId: matchId,
         },
@@ -778,10 +783,11 @@ const QuizGame = ({route}) => {
         // 1. Logged-in user's image
         let userProfileUrl = null;
         const keyRes = await axios.get(
-          `http://192.168.1.12:7700/api/getProfileImageKey/${data.ObjuserId}`,
+          `http://192.168.1.15:7700/api/getProfileImageKey/${data.ObjuserId}`,
         );
         if (keyRes?.data?.ProfileKey) {
-          const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
+          // const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
+          const imageAPI = "";
           const imageRes = await axios.get(imageAPI);
           userProfileUrl = imageRes?.data?.downloadUrl?.url || null;
         }
@@ -789,7 +795,8 @@ const QuizGame = ({route}) => {
         // 2. Opponent's image
         let opponentProfileUrl = null;
         if (currentOpponent?.profileImgKey) {
-          const oppImageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${currentOpponent.profileImgKey}`;
+          // const oppImageAPI =  `https://somprazquiz.digilateral.com/downloadObjectcric/${currentOpponent.profileImgKey}`;
+          const oppImageAPI = "";
           const oppImageRes = await axios.get(oppImageAPI);
           opponentProfileUrl = oppImageRes?.data?.downloadUrl?.url || null;
         }
@@ -1229,6 +1236,90 @@ const QuizGame = ({route}) => {
     });
   };
 
+  const getMediaUrl = mediaUrl => {
+    if (!mediaUrl) return null;
+    console.log("media url", mediaUrl);
+    return `http://192.168.1.15:7700/uploads/${mediaUrl}`;
+  };
+
+  const renderQuestionMedia = () => {
+    if (!currentQuestion?.mediaType || !currentQuestion?.mediaUrl) {
+      return null;
+    }
+
+    const mediaUrl = getMediaUrl(currentQuestion.mediaUrl);
+
+    if (currentQuestion.mediaType === 'image') {
+      return (
+        <View style={styles.mediaContainer}>
+          {mediaLoading && (
+            <ActivityIndicator
+              size="large"
+              color="#F26F21"
+              style={styles.mediaLoader}
+            />
+          )}
+          {mediaError ? (
+            <Text style={styles.mediaError}>Failed to load image</Text>
+          ) : (
+            <Image
+              source={{uri: mediaUrl}}
+              style={styles.questionImage}
+              onLoadStart={() => setMediaLoading(true)}
+              onLoad={() => setMediaLoading(false)}
+              onError={() => {
+                setMediaLoading(false);
+                setMediaError(true);
+              }}
+              resizeMode="contain"
+            />
+          )}
+        </View>
+      );
+    }
+
+    if (currentQuestion.mediaType === 'video') {
+      return (
+        <View style={styles.mediaContainer}>
+          {mediaLoading && (
+            <ActivityIndicator
+              size="large"
+              color="#F26F21"
+              style={styles.mediaLoader}
+            />
+          )}
+          {mediaError ? (
+            <Text style={styles.mediaError}>Failed to load video</Text>
+          ) : (
+            <Video
+              source={{uri: mediaUrl}}
+              style={styles.questionVideo}
+              controls={true}
+              paused={true}
+              muted={true}
+              resizeMode="contain"
+              onLoadStart={() => setMediaLoading(true)}
+              onLoad={() => setMediaLoading(false)}
+              onError={() => {
+                setMediaLoading(false);
+                setMediaError(true);
+              }}
+            />
+          )}
+        </View>
+      );
+    }
+
+    return null;
+  };
+
+  useEffect(() => {
+    if (currentQuestion?.mediaType) {
+      setMediaLoading(false);
+      setMediaError(false);
+    }
+  }, [currentQuestion?.mediaUrl]);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.papaContainer}>
@@ -1278,6 +1369,9 @@ const QuizGame = ({route}) => {
                   </Text>
                 </TouchableOpacity>
               </View>
+
+              {/* Add this line to render media */}
+              {renderQuestionMedia()}
 
               <Text
                 allowFontScaling={false}
@@ -1820,7 +1914,7 @@ const questionField = {
     minHeight: 200,
     marginBottom: 20,
     position: 'relative', // Needed for absolute positioning of children
-    backgroundColor: '#FFFFFF', 
+    backgroundColor: '#FFFFFF',
   },
   questionBgImage: {
     position: 'absolute',
@@ -1882,6 +1976,39 @@ const animationStyle = {
     color: '#F44336', // Red for out
   },
 };
+
+
+const mediaStyles = {
+  mediaContainer: {
+    marginVertical: 15,
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 10,
+    padding: 10,
+    minHeight: 100,
+  },
+  questionImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: 8,
+  },
+  questionVideo: {
+    width: '100%',
+    height: 200,
+    borderRadius: 8,
+  },
+  mediaLoader: {
+    position: 'absolute',
+    zIndex: 1,
+  },
+  mediaError: {
+    color: '#FF6B6B',
+    fontSize: 14,
+    textAlign: 'center',
+    padding: 20,
+  },
+};
+
 
 const optionsStyle = {
   optionBallContainer: {
@@ -2889,6 +3016,7 @@ const styles = StyleSheet.create({
   ...commentary,
   ...modalStyle,
   ...timerPauseModal,
+  ...mediaStyles,
 });
 
 export default QuizGame;

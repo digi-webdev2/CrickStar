@@ -65,7 +65,7 @@ const Login = ({navigation}) => {
       console.log('Login attempt for user:', userId);
 
       const response = await axios.post(
-        `http://192.168.1.12:7700/api/loginUser`,
+        `http://192.168.1.15:7700/api/loginUser`,
         {
           UName: userId,
           PASSWORD: Password,

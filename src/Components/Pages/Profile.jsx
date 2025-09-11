@@ -17,7 +17,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import axios from 'axios';
 import BackButton from './BackButton';
 import RNFS from 'react-native-fs';
-import { useNavigation } from '@react-navigation/native';
+import {useNavigation} from '@react-navigation/native';
 
 const {width, height} = Dimensions.get('window');
 
@@ -32,8 +32,40 @@ const Profile = () => {
   const [uploading, setUploading] = useState(false);
   const [teamLogo, setTeamLogo] = useState();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showInfoModal, setShowInfoModal] = useState(false);
+  const [selectedInfo, setSelectedInfo] = useState(null);
 
   const navigation = useNavigation();
+
+  // Info content for each stat
+  const infoContent = {
+    MATCHES: {
+      title: 'Total Matches',
+      description:
+        'This shows the total number of quiz matches played by the user across all categories and difficulty levels.',
+    },
+    RUNS: {
+      title: 'Total Runs',
+      description:
+        'This represents the cumulative score points earned by the user from all quiz matches played.',
+    },
+    'STRIKE RATE': {
+      title: 'Strike Rate',
+      description:
+        'This shows the efficiency rate calculated as (Total Score ÷ Total Balls Faced) × 100. Higher strike rate indicates better performance per question attempted.',
+    },
+    'HIGHEST RUN': {
+      title: 'Best Score',
+      description:
+        'This displays the highest single match score achieved by the user in any quiz session.',
+    },
+  };
+
+  const handleInfoPress = statLabel => {
+    setSelectedInfo(infoContent[statLabel]);
+    setShowInfoModal(true);
+  };
+
   useEffect(() => {
     const fetchProfileData = async () => {
       try {
@@ -51,7 +83,7 @@ const Profile = () => {
         setTeamLogo(parsedData.TeamName);
 
         const response = await fetch(
-          `http://192.168.1.12:7700/api/getProfileUser/${parsedData.ObjuserId}`,
+          `http://192.168.1.15:7700/api/getProfileUser/${parsedData.ObjuserId}`,
         );
         const result = await response.json();
 
@@ -78,12 +110,12 @@ const Profile = () => {
       const data = JSON.parse(userData);
       try {
         const keyRes = await axios.get(
-          `http://192.168.1.12:7700/api/getProfileImageKey/${data.ObjuserId}`,
+          `http://192.168.1.15:7700/api/getProfileImageKey/${data.ObjuserId}`,
         );
 
         if (keyRes?.data?.ProfileKey) {
-          const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
-
+          // const imageAPI = `https://somprazquiz.digilateral.com/downloadObjectcric/${keyRes.data.ProfileKey}`;
+          const imageAPI =  "";
           const imageRes = await axios.get(imageAPI);
 
           const signedUrl = imageRes?.data?.downloadUrl?.url;
@@ -173,7 +205,6 @@ const Profile = () => {
     },
   ];
 
-  
   const handleLogout = async () => {
     try {
       await AsyncStorage.clear();
@@ -220,16 +251,10 @@ const Profile = () => {
                       RNFS.DocumentDirectoryPath
                     }/undefined/200x200/${teamLogo.replace(/\s+/g, '')}.png`,
                   }}
-                  style={styles.teamLogoSmall}
+                  style={styles.logo}
                   onError={() => console.log('Failed to load team logo')}
                 />
               )}
-
-              <Image
-                source={{uri: profileImage}}
-                style={styles.logo}
-                resizeMode="cover"
-              />
             </View>
           </View>
 
@@ -237,12 +262,20 @@ const Profile = () => {
           <View style={styles.primaryStatsContainer}>
             {primaryStats.map((stat, index) => (
               <View key={index} style={styles.primaryStatItem}>
-                <Text
-                  allowFontScaling={false}
-                  style={styles.primaryStatLabel}
-                  numberOfLines={1}>
-                  {stat.label}
-                </Text>
+                <View style={styles.statHeader}>
+                  <Text
+                    allowFontScaling={false}
+                    style={styles.primaryStatLabel}
+                    numberOfLines={1}>
+                    {stat.label}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.infoButton}
+                    onPress={() => handleInfoPress(stat.label)}
+                    hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                    <Icon name="info-outline" size={18} color="#FFD700" />
+                  </TouchableOpacity>
+                </View>
                 <Text
                   allowFontScaling={false}
                   style={[styles.primaryStatValue, {color: stat.color}]}>
@@ -270,40 +303,87 @@ const Profile = () => {
               </View>
             ))}
           </View>
-         
-           <Modal
-                 visible={showLogoutModal}
-                 transparent={true}
-                 animationType="fade"
-                 onRequestClose={() => setShowLogoutModal(false)}>
-                 <View style={styles.modalOverlay}>
-                   <View style={styles.modalContainer}>
-                     <Text allowFontScaling={false}  style={styles.modalTitle}>Logout Confirmation</Text>
-                     <Text allowFontScaling={false}  style={styles.modalText}>Are you sure you want to logout?</Text>
-                     
-                     <View style={styles.modalButtonContainer}>
-                       <TouchableOpacity
-                         style={[styles.modalButton, styles.cancelButton]}
-                         onPress={() => setShowLogoutModal(false)}>
-                         <Text allowFontScaling={false}  style={styles.modalButtonText}>Cancel</Text>
-                       </TouchableOpacity>
-                       
-                       <TouchableOpacity
-                         style={[styles.modalButton, styles.logoutButton]}
-                         onPress={handleLogout}>
-                         <Text allowFontScaling={false}  style={styles.modalButtonText}>Logout</Text>
-                       </TouchableOpacity>
-                     </View>
-                   </View>
-                 </View>
-               </Modal>
 
+          {/* Logout Modal */}
+          <Modal
+            visible={showLogoutModal}
+            transparent={true}
+            animationType="fade"
+            onRequestClose={() => setShowLogoutModal(false)}>
+            <View style={styles.modalOverlay}>
+              <View style={styles.modalContainer}>
+                <Text allowFontScaling={false} style={styles.modalTitle}>
+                  Logout Confirmation
+                </Text>
+                <Text allowFontScaling={false} style={styles.modalText}>
+                  Are you sure you want to logout?
+                </Text>
+
+                <View style={styles.modalButtonContainer}>
+                  <TouchableOpacity
+                    style={[styles.modalButton, styles.cancelButton]}
+                    onPress={() => setShowLogoutModal(false)}>
+                    <Text
+                      allowFontScaling={false}
+                      style={styles.modalButtonText}>
+                      Cancel
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.modalButton, styles.logoutButton]}
+                    onPress={handleLogout}>
+                    <Text
+                      allowFontScaling={false}
+                      style={styles.modalButtonText}>
+                      Logout
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          </Modal>
+
+          {/* Info Modal */}
+          <Modal
+            visible={showInfoModal}
+            transparent={true}
+            animationType="fade"
+            onRequestClose={() => setShowInfoModal(false)}>
+            <View style={styles.modalOverlay}>
+              <View style={styles.infoModalContainer}>
+                <View style={styles.infoModalHeader}>
+                  <Text allowFontScaling={false} style={styles.infoModalTitle}>
+                    {selectedInfo?.title}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.closeButton}
+                    onPress={() => setShowInfoModal(false)}>
+                    <Icon name="close" size={24} color="#FFFFFF" />
+                  </TouchableOpacity>
+                </View>
+
+                <Text allowFontScaling={false} style={styles.infoModalText}>
+                  {selectedInfo?.description}
+                </Text>
+
+                <TouchableOpacity
+                  style={styles.infoModalButton}
+                  onPress={() => setShowInfoModal(false)}>
+                  <Text
+                    allowFontScaling={false}
+                    style={styles.infoModalButtonText}>
+                    Got it!
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
         </View>
         <TouchableOpacity
           style={styles.logoutTab}
           onPress={() => setShowLogoutModal(true)}
-          activeOpacity={0.7} // Adds nice press effect
-        >
+          activeOpacity={0.7}>
           <Icon name="logout" size={24} color="#FFFFFF" />
         </TouchableOpacity>
 
@@ -318,13 +398,13 @@ const logout = {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#8B0000', // Dark red color
-    width: 50, // Fixed width for perfect circle
-    height: 50, // Same as width for perfect circle
-    borderRadius: 25, // Half of width/height to make perfect circle
-    position: 'absolute', // Or adjust as needed for your layout
-    left: 160, // Position from right
-    bottom: 5, // Position from bottom
+    backgroundColor: '#8B0000',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    position: 'absolute',
+    left: 160,
+    bottom: 5,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -335,7 +415,7 @@ const logout = {
     elevation: 5,
   },
 
-   modalOverlay: {
+  modalOverlay: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
@@ -383,6 +463,52 @@ const logout = {
   modalButtonText: {
     color: '#FFFFFF',
     fontWeight: 'bold',
+  },
+
+  // Info Modal Styles
+  infoModalContainer: {
+    width: '85%',
+    backgroundColor: '#1A2E6E',
+    borderRadius: 15,
+    padding: 20,
+    borderWidth: 1,
+    // borderColor: '#FFD700',
+  },
+  infoModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  infoModalTitle: {
+    color: '#FFD700',
+    fontSize: 20,
+    fontWeight: 'bold',
+    flex: 1,
+  },
+  closeButton: {
+    padding: 5,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 15,
+  },
+  infoModalText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    lineHeight: 22,
+    marginBottom: 20,
+    textAlign: 'left',
+  },
+  infoModalButton: {
+    backgroundColor: '#FFD700',
+    paddingVertical: 12,
+    paddingHorizontal: 30,
+    borderRadius: 25,
+    alignSelf: 'center',
+  },
+  infoModalButtonText: {
+    color: '#1A2E6E',
+    fontWeight: 'bold',
+    fontSize: 16,
   },
 };
 
@@ -499,14 +625,25 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 15,
     borderLeftWidth: 4,
-    borderLeftColor: '#FFD700',
+    borderLeftColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  statHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
   },
   primaryStatLabel: {
     color: '#E0E0E0',
     fontSize: 12,
     fontWeight: 'bold',
-    marginBottom: 8,
     letterSpacing: 1,
+    flex: 1,
+  },
+  infoButton: {
+    padding: 2,
+    backgroundColor: 'rgba(255, 215, 0, 0.2)',
+    borderRadius: 10,
   },
   primaryStatValue: {
     fontSize: 32,
@@ -608,7 +745,6 @@ const styles = StyleSheet.create({
     width: 60,
     height: 70,
     borderRadius: 15,
-    // borderWidth: 1,
     borderColor: '#e0e0e0',
   },
   ...logout,
